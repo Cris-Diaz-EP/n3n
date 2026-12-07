@@ -29,13 +29,13 @@ Evalua una entrada estructurada segun criterios.md mediante runner.py.
 - Respuesta de error uniforme:
   {"error": {"code": "CODIGO_DE_ERROR", "message": "Descripcion del error."}}
 
-## Supervision Humana (Human-in-the-Loop / HITL)
+## Supervision humana (HITL)
 
-A diferencia de los flujos automatizados que completan vacios por suposicion, n3n incorpora una compuerta HITL obligatoria integrada con su validacion fail-closed:
+El sistema n3n integra revision humana como parte de su analisis:
 
-- Bloqueo ante ambiguedad: si una entrada tiene criterios incompletos, datos ausentes o margen de interpretacion, el motor detiene el cierre automatico y marca los puntos que requieren revision humana.
-- Trazabilidad segura: cada evaluacion registra su identificador (request_id) y estado sin exponer payloads ni datos sensibles.
-- Criterio humano al mando: el motor ordena y verifica bajo reglas deterministas (MAX_DEPTH=3), manteniendo la aprobacion critica y la vision final en manos del responsable humano.
+1. **Validacion fail-closed:** ante JSON invalido, contenido excesivo, estructura incorrecta o tipos no admitidos, la solicitud se rechaza sin invocar el motor.
+2. **Compuerta HITL:** si el motor identifica traducciones parciales, brechas verificables o cumplimiento insuficiente, puede devolver `REQUIERE_HITL` en lugar de presentar el caso como aprobado automaticamente.
+3. **Decision responsable:** el motor produce un veredicto determinista y recomienda una accion, pero la aprobacion, validacion documental y decision operativa corresponden a la persona responsable que revise el caso.
 
 ## Estructura del proyecto
 - app.py: servidor HTTP local, interfaz web y validacion/observabilidad (v1.1).
@@ -50,9 +50,19 @@ python -m unittest discover -s tests -v
 ## Alcance y seguridad
 Pensado para uso y pruebas locales (127.0.0.1). Antes de exponerlo en red o produccion, agrega autenticacion, HTTPS, rate limiting y validacion humana previa.
 
-## Autoria y Uso
+## Autoria y contacto
 
-- Creador: Cristian Felipe Gonzalez Diaz (@Cris-Diaz-EP)
-- Perfil profesional: LinkedIn ([TU_URL_DE_LINKEDIN])
+n3n es una obra original creada y desarrollada por:
 
-Aviso de derechos: Proyecto y metodologia creados por Cristian Felipe Gonzalez Diaz. Publicado con fines de demostracion tecnica y portafolio profesional. Todos los derechos reservados — no constituye software de codigo abierto ni autoriza su redistribucion, modificacion o uso comercial sin permiso expreso del autor.
+**Cristian Felipe Gonzalez Diaz**
+*(Identificado como **Cris-Diaz-EP** en entornos tecnicos y de desarrollo)*
+
+- **GitHub:** [@Cris-Diaz-EP](https://github.com/Cris-Diaz-EP)
+- **LinkedIn:** [Cristian Felipe Gonzalez Diaz](https://www.linkedin.com/in/cristian-gonzalez-diaz-azimut/)
+- **Contacto directo:** [azimut.protocol@proton.me](mailto:azimut.protocol@proton.me)
+
+### Derechos de autor y propiedad intelectual
+
+Copyright (c) 2026 Cristian Felipe Gonzalez Diaz. **Todos los derechos reservados.**
+
+La autoria intelectual, el codigo fuente y el diseno de `n3n` pertenecen exclusivamente a Cristian Felipe Gonzalez Diaz. Este repositorio es publico unicamente con fines de demostracion tecnica y portafolio profesional; **no es software de codigo abierto** y queda prohibida su copia, plagio, atribucion de autoria ajena, modificacion, redistribucion o uso comercial sin autorizacion expresa y por escrito del autor. Consulta el archivo [`LICENSE`](LICENSE).
