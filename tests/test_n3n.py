@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 import io
 import json
 import sys
@@ -373,7 +373,7 @@ class TestRegresionMotor(unittest.TestCase):
         import app as n3n_app
 
         buf = io.StringIO()
-        server = ThreadingHTTPServer(("127.0.0.1", 0), n3n_app.N3NHandler)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), n3n_app.Handler)
         port = server.server_address[1]
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
