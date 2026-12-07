@@ -1,12 +1,27 @@
-import json
+﻿import json
+import logging
+import os
+import time
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from runner import ejecutar_auditoria
 
 BASE_DIR = Path(__file__).resolve().parent
 CRITERIOS_PATH = BASE_DIR / "criterios.md"
-PORT = 8765
+PORT = int(os.environ.get("N3N_PORT", "8765"))
+HOST = os.environ.get("N3N_HOST", "127.0.0.1")
 MAX_REQUEST_BYTES = 1_048_576
+
+CLAVES_RAIZ_VALIDAS = {"evidencias", "requisitos"}
+CLAVES_REQUISITO_VALIDAS = {"tipo", "requisito", "evidencia", "via_traduccion", "resaltar_ruido"}
+
+logger = logging.getLogger("n3n")
+if not logger.handlers:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    logger.addHandler(_handler)
+    logger.setLevel(logging.INFO)
 
 
 def validar_entrada(caso: object) -> str | None:
@@ -15,6 +30,10 @@ def validar_entrada(caso: object) -> str | None:
 
     if "evidencias" not in caso or "requisitos" not in caso:
         return 'El JSON debe incluir las claves "evidencias" y "requisitos".'
+
+    claves_desconocidas = set(caso.keys()) - CLAVES_RAIZ_VALIDAS
+    if claves_desconocidas:
+        return "Claves no reconocidas en la raiz del JSON (se rechazan por seguridad)."
 
     evidencias = caso.get("evidencias")
     requisitos = caso.get("requisitos")
@@ -30,6 +49,10 @@ def validar_entrada(caso: object) -> str | None:
     for indice, item in enumerate(requisitos):
         if not isinstance(item, dict):
             return f"El requisito {indice + 1} debe ser un objeto."
+
+        claves_desconocidas_req = set(item.keys()) - CLAVES_REQUISITO_VALIDAS
+        if claves_desconocidas_req:
+            return f"El requisito {indice + 1} contiene claves no reconocidas (se rechazan por seguridad)."
 
         for campo in ("tipo", "requisito", "evidencia"):
             if campo in item and not isinstance(item[campo], str):
@@ -243,6 +266,8 @@ HTML_PAGE = """<!doctype html>
 
 
 class Handler(BaseHTTPRequestHandler):
+    server_version = "n3n/1.1"
+
     def _responder_json(self, estado: int, datos: dict) -> None:
         body = json.dumps(datos, indent=2, ensure_ascii=False).encode("utf-8")
         self.send_response(estado)
@@ -251,71 +276,117 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _responder_error(self, estado: int, codigo: str, mensaje: str) -> None:
+        self._responder_json(estado, {"error": {"code": codigo, "message": mensaje}})
+
     def do_GET(self):
-        if self.path in ("/", "/index.html"):
-            body = HTML_PAGE.encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-        else:
-            self.send_error(404)
+        inicio = time.perf_counter()
+        request_id = uuid.uuid4().hex[:12]
+        try:
+            if self.path in ("/", "/index.html"):
+                body = HTML_PAGE.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                self._log_operativo(request_id, self.path, 200, inicio)
+            elif self.path == "/health":
+                self._responder_json(200, {"status": "ok", "servicio": "n3n"})
+                self._log_operativo(request_id, self.path, 200, inicio)
+            else:
+                self._responder_error(404, "NOT_FOUND", "Ruta no encontrada.")
+                self._log_operativo(request_id, self.path, 404, inicio)
+        except Exception as exc:
+            self._responder_error(500, "INTERNAL_ERROR", "No se pudo completar la solicitud por un error interno.")
+            self._log_operativo(request_id, self.path, 500, inicio, tipo_excepcion=type(exc).__name__)
+
+    def _log_operativo(self, request_id: str, ruta: str, estado: int, inicio: float,
+                       tipo_excepcion: str | None = None) -> None:
+        latencia_ms = int((time.perf_counter() - inicio) * 1000)
+        partes = [
+            f"request_id={request_id}",
+            f"ruta={ruta}",
+            f"estado={estado}",
+            f"latencia_ms={latencia_ms}",
+        ]
+        if tipo_excepcion:
+            partes.append(f"excepcion={tipo_excepcion}")
+        logger.info(" ".join(partes))
 
     def do_POST(self):
+        inicio = time.perf_counter()
+        request_id = uuid.uuid4().hex[:12]
+        try:
+            self._do_post_evaluar(inicio, request_id)
+        except Exception as exc:
+            self._responder_error(500, "INTERNAL_ERROR", "No se pudo completar la evaluación por un error interno.")
+            self._log_operativo(request_id, self.path, 500, inicio, tipo_excepcion=type(exc).__name__)
+
+    def _do_post_evaluar(self, inicio: float, request_id: str) -> None:
         if self.path != "/evaluar":
-            self._responder_json(404, {"error": "Ruta no encontrada."})
+            self._responder_error(404, "NOT_FOUND", "Ruta no encontrada.")
+            self._log_operativo(request_id, self.path, 404, inicio)
             return
 
         if self.headers.get_content_type() != "application/json":
-            self._responder_json(415, {"error": "El tipo de contenido debe ser application/json."})
+            self._responder_error(415, "UNSUPPORTED_MEDIA_TYPE", "El tipo de contenido debe ser application/json.")
+            self._log_operativo(request_id, self.path, 415, inicio)
             return
 
         raw_length = self.headers.get("Content-Length")
         if raw_length is None:
-            self._responder_json(411, {"error": "La solicitud debe indicar su tamaño."})
+            self._responder_error(411, "LENGTH_REQUIRED", "La solicitud debe indicar su tamaño.")
+            self._log_operativo(request_id, self.path, 411, inicio)
             return
 
         try:
             length = int(raw_length)
         except (TypeError, ValueError):
-            self._responder_json(400, {"error": "El tamaño de la solicitud no es válido."})
+            self._responder_error(400, "BAD_REQUEST", "El tamaño de la solicitud no es válido.")
+            self._log_operativo(request_id, self.path, 400, inicio)
             return
 
         if length < 0:
-            self._responder_json(400, {"error": "El tamaño de la solicitud no es válido."})
+            self._responder_error(400, "BAD_REQUEST", "El tamaño de la solicitud no es válido.")
+            self._log_operativo(request_id, self.path, 400, inicio)
             return
         if length > MAX_REQUEST_BYTES:
-            self._responder_json(413, {"error": "La solicitud supera el tamaño máximo permitido (1 MiB)."})
+            self._responder_error(413, "PAYLOAD_TOO_LARGE", "La solicitud supera el tamaño máximo permitido (1 MiB).")
+            self._log_operativo(request_id, self.path, 413, inicio)
             return
 
         try:
             raw = self.rfile.read(length).decode("utf-8-sig")
             caso_data = json.loads(raw)
         except (UnicodeDecodeError, json.JSONDecodeError):
-            self._responder_json(400, {"error": "El cuerpo debe contener JSON válido codificado en UTF-8."})
+            self._responder_error(400, "BAD_REQUEST", "El cuerpo debe contener JSON válido codificado en UTF-8.")
+            self._log_operativo(request_id, self.path, 400, inicio)
             return
 
         error_entrada = validar_entrada(caso_data)
         if error_entrada:
-            self._responder_json(422, {"error": error_entrada})
+            self._responder_error(422, "UNPROCESSABLE_ENTITY", error_entrada)
+            self._log_operativo(request_id, self.path, 422, inicio)
             return
 
         try:
             reporte = ejecutar_auditoria(caso_data, CRITERIOS_PATH)
-        except Exception:
-            self._responder_json(500, {"error": "No se pudo completar la evaluación por un error interno."})
+        except Exception as exc:
+            self._responder_error(500, "INTERNAL_ERROR", "No se pudo completar la evaluación por un error interno.")
+            self._log_operativo(request_id, self.path, 500, inicio, tipo_excepcion=type(exc).__name__)
             return
 
         self._responder_json(200, reporte)
+        self._log_operativo(request_id, self.path, 200, inicio)
 
     def log_message(self, format, *args):
         return
 
 
 def run():
-    server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
-    print(f"n3n corriendo en http://127.0.0.1:{PORT}")
+    server = ThreadingHTTPServer((HOST, PORT), Handler)
+    print(f"n3n corriendo en http://{HOST}:{PORT}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
