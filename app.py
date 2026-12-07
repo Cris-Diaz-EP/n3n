@@ -6,6 +6,41 @@ from runner import ejecutar_auditoria
 BASE_DIR = Path(__file__).resolve().parent
 CRITERIOS_PATH = BASE_DIR / "criterios.md"
 PORT = 8765
+MAX_REQUEST_BYTES = 1_048_576
+
+
+def validar_entrada(caso: object) -> str | None:
+    if not isinstance(caso, dict):
+        return "La raíz del JSON debe ser un objeto."
+
+    if "evidencias" not in caso or "requisitos" not in caso:
+        return 'El JSON debe incluir las claves "evidencias" y "requisitos".'
+
+    evidencias = caso.get("evidencias")
+    requisitos = caso.get("requisitos")
+
+    if not isinstance(evidencias, list) or not all(
+        isinstance(evidencia, str) for evidencia in evidencias
+    ):
+        return '"evidencias" debe ser una lista de textos.'
+
+    if not isinstance(requisitos, list):
+        return '"requisitos" debe ser una lista.'
+
+    for indice, item in enumerate(requisitos):
+        if not isinstance(item, dict):
+            return f"El requisito {indice + 1} debe ser un objeto."
+
+        for campo in ("tipo", "requisito", "evidencia"):
+            if campo in item and not isinstance(item[campo], str):
+                return f'El campo "{campo}" del requisito {indice + 1} debe ser texto.'
+
+        for campo in ("via_traduccion", "resaltar_ruido"):
+            if campo in item and not isinstance(item[campo], bool):
+                return f'El campo "{campo}" del requisito {indice + 1} debe ser booleano.'
+
+    return None
+
 
 HTML_PAGE = """<!doctype html>
 <html lang="es">
@@ -86,6 +121,7 @@ HTML_PAGE = """<!doctype html>
       cursor: pointer;
       font-weight: 600;
     }
+    button.accion:disabled { opacity: 0.65; cursor: wait; }
     pre {
       margin-top: 12px;
       background: #0d1015;
@@ -94,6 +130,7 @@ HTML_PAGE = """<!doctype html>
       padding: 12px;
       font-size: 0.85rem;
       overflow-x: auto;
+      white-space: pre-wrap;
     }
   </style>
 </head>
@@ -136,7 +173,7 @@ HTML_PAGE = """<!doctype html>
       <div class="acciones">
         <button class="accion" id="btnEvaluar">Evaluar</button>
       </div>
-      <pre id="resultado">{}</pre>
+      <pre id="resultado" role="status" aria-live="polite">{}</pre>
     </section>
   </main>
 
@@ -152,17 +189,51 @@ HTML_PAGE = """<!doctype html>
     });
 
     btnEvaluar.addEventListener("click", async () => {
+      let payload;
       try {
-        const payload = JSON.parse(jsonInput.value);
+        payload = JSON.parse(jsonInput.value);
+      } catch {
+        resultado.textContent = JSON.stringify({
+          error: "El JSON no es válido. Revisa comas, comillas y llaves."
+        }, null, 2);
+        return;
+      }
+
+      btnEvaluar.disabled = true;
+      btnEvaluar.textContent = "Evaluando…";
+      resultado.textContent = "Procesando evaluación…";
+
+      try {
         const resp = await fetch("/evaluar", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
-        const data = await resp.json();
+        const texto = await resp.text();
+        let data;
+        try {
+          data = JSON.parse(texto);
+        } catch {
+          throw new Error("El servidor devolvió una respuesta no válida.");
+        }
+
+        if (!resp.ok) {
+          resultado.textContent = JSON.stringify({
+            error: data.error || `La solicitud falló (HTTP ${resp.status}).`
+          }, null, 2);
+          return;
+        }
+
         resultado.textContent = JSON.stringify(data, null, 2);
       } catch (err) {
-        resultado.textContent = JSON.stringify({ error: String(err) }, null, 2);
+        resultado.textContent = JSON.stringify({
+          error: err instanceof TypeError
+            ? "No se pudo conectar con el servidor. Verifica que n3n esté en ejecución e inténtalo de nuevo."
+            : err.message
+        }, null, 2);
+      } finally {
+        btnEvaluar.disabled = false;
+        btnEvaluar.textContent = "Evaluar";
       }
     });
   </script>
@@ -172,6 +243,14 @@ HTML_PAGE = """<!doctype html>
 
 
 class Handler(BaseHTTPRequestHandler):
+    def _responder_json(self, estado: int, datos: dict) -> None:
+        body = json.dumps(datos, indent=2, ensure_ascii=False).encode("utf-8")
+        self.send_response(estado)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self):
         if self.path in ("/", "/index.html"):
             body = HTML_PAGE.encode("utf-8")
@@ -181,24 +260,54 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
         else:
-            self.send_response(404)
-            self.end_headers()
+            self.send_error(404)
 
     def do_POST(self):
-        if self.path == "/evaluar":
-            length = int(self.headers.get("Content-Length", "0"))
+        if self.path != "/evaluar":
+            self._responder_json(404, {"error": "Ruta no encontrada."})
+            return
+
+        if self.headers.get_content_type() != "application/json":
+            self._responder_json(415, {"error": "El tipo de contenido debe ser application/json."})
+            return
+
+        raw_length = self.headers.get("Content-Length")
+        if raw_length is None:
+            self._responder_json(411, {"error": "La solicitud debe indicar su tamaño."})
+            return
+
+        try:
+            length = int(raw_length)
+        except (TypeError, ValueError):
+            self._responder_json(400, {"error": "El tamaño de la solicitud no es válido."})
+            return
+
+        if length < 0:
+            self._responder_json(400, {"error": "El tamaño de la solicitud no es válido."})
+            return
+        if length > MAX_REQUEST_BYTES:
+            self._responder_json(413, {"error": "La solicitud supera el tamaño máximo permitido (1 MiB)."})
+            return
+
+        try:
             raw = self.rfile.read(length).decode("utf-8-sig")
             caso_data = json.loads(raw)
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self._responder_json(400, {"error": "El cuerpo debe contener JSON válido codificado en UTF-8."})
+            return
+
+        error_entrada = validar_entrada(caso_data)
+        if error_entrada:
+            self._responder_json(422, {"error": error_entrada})
+            return
+
+        try:
             reporte = ejecutar_auditoria(caso_data, CRITERIOS_PATH)
-            body = json.dumps(reporte, indent=2, ensure_ascii=False).encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-        else:
-            self.send_response(404)
-            self.end_headers()
+        except Exception:
+            self._responder_json(500, {"error": "No se pudo completar la evaluación por un error interno."})
+            return
+
+        self._responder_json(200, reporte)
 
     def log_message(self, format, *args):
         return
