@@ -42,7 +42,6 @@ El sistema n3n integra revision humana como parte de su analisis:
 - runner.py: motor determinista de evaluacion (MAX_DEPTH=3).
 - criterios.md: criterios y reglas de evaluacion.
 - tests/test_n3n.py: suite de 28 pruebas unitarias (unittest).
-- DOCUMENTACION_MAESTRA_N3N.md: documentacion general de referencia.
 
 ## Pruebas
 python -m unittest discover -s tests -v

@@ -1,4 +1,5 @@
-﻿import json
+from urllib.parse import urlsplit
+import json
 import logging
 import os
 import time
