@@ -1,0 +1,11 @@
+{
+  "estado": "REQUIERE_HITL",
+  "puntaje_indispensables": "6.8/8",
+  "hallazgos_criticos": [
+    "Traduccion pendiente/parcial en Workflow orchestration",
+    "Brecha real en Implementacion de servidor MCP (sin evidencia declarada)",
+    "Brecha real en Bases de datos vectoriales / RAG (sin evidencia declarada)"
+  ],
+  "costo_pasos": 3,
+  "accion_sugerida": "Ajustar palabras clave verificables o validar brechas antes de avanzar."
+}
