@@ -327,36 +327,37 @@ class Handler(BaseHTTPRequestHandler):
             self._log_operativo(request_id, ruta, 500, inicio, tipo_excepcion=type(exc).__name__)
 
     def _do_post_evaluar(self, inicio: float, request_id: str) -> None:
-        if self.path != "/evaluar":
+        ruta = urlsplit(self.path).path or "/"
+        if ruta != "/evaluar":
             self._responder_error(404, "NOT_FOUND", "Ruta no encontrada.")
-            self._log_operativo(request_id, self.path, 404, inicio)
+            self._log_operativo(request_id, ruta, 404, inicio)
             return
 
         if self.headers.get_content_type() != "application/json":
             self._responder_error(415, "UNSUPPORTED_MEDIA_TYPE", "El tipo de contenido debe ser application/json.")
-            self._log_operativo(request_id, self.path, 415, inicio)
+            self._log_operativo(request_id, ruta, 415, inicio)
             return
 
         raw_length = self.headers.get("Content-Length")
         if raw_length is None:
             self._responder_error(411, "LENGTH_REQUIRED", "La solicitud debe indicar su tamaño.")
-            self._log_operativo(request_id, self.path, 411, inicio)
+            self._log_operativo(request_id, ruta, 411, inicio)
             return
 
         try:
             length = int(raw_length)
         except (TypeError, ValueError):
             self._responder_error(400, "BAD_REQUEST", "El tamaño de la solicitud no es válido.")
-            self._log_operativo(request_id, self.path, 400, inicio)
+            self._log_operativo(request_id, ruta, 400, inicio)
             return
 
         if length < 0:
             self._responder_error(400, "BAD_REQUEST", "El tamaño de la solicitud no es válido.")
-            self._log_operativo(request_id, self.path, 400, inicio)
+            self._log_operativo(request_id, ruta, 400, inicio)
             return
         if length > MAX_REQUEST_BYTES:
             self._responder_error(413, "PAYLOAD_TOO_LARGE", "La solicitud supera el tamaño máximo permitido (1 MiB).")
-            self._log_operativo(request_id, self.path, 413, inicio)
+            self._log_operativo(request_id, ruta, 413, inicio)
             return
 
         try:
@@ -364,24 +365,24 @@ class Handler(BaseHTTPRequestHandler):
             caso_data = json.loads(raw)
         except (UnicodeDecodeError, json.JSONDecodeError):
             self._responder_error(400, "BAD_REQUEST", "El cuerpo debe contener JSON válido codificado en UTF-8.")
-            self._log_operativo(request_id, self.path, 400, inicio)
+            self._log_operativo(request_id, ruta, 400, inicio)
             return
 
         error_entrada = validar_entrada(caso_data)
         if error_entrada:
             self._responder_error(422, "UNPROCESSABLE_ENTITY", error_entrada)
-            self._log_operativo(request_id, self.path, 422, inicio)
+            self._log_operativo(request_id, ruta, 422, inicio)
             return
 
         try:
             reporte = ejecutar_auditoria(caso_data, CRITERIOS_PATH)
         except Exception as exc:
             self._responder_error(500, "INTERNAL_ERROR", "No se pudo completar la evaluación por un error interno.")
-            self._log_operativo(request_id, self.path, 500, inicio, tipo_excepcion=type(exc).__name__)
+            self._log_operativo(request_id, ruta, 500, inicio, tipo_excepcion=type(exc).__name__)
             return
 
         self._responder_json(200, reporte)
-        self._log_operativo(request_id, self.path, 200, inicio)
+        self._log_operativo(request_id, ruta, 200, inicio)
 
     def log_message(self, format, *args):
         return
