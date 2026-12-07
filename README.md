@@ -1,55 +1,44 @@
-# ◬ n3n — Minimal Orchestration Testbed & Audit Standard
+# n3n
 
-## 1. Autor
-Obra original creada y mantenida por **Cristian Felipe González Díaz** (`Cris-Diaz-EP`). Es una propuesta y visión propia desarrollada desde cero para auditar flujos y criterios técnicos, sin copiar ni suplantar proyectos o marcas de terceros.
+Motor de evaluacion determinista con interfaz web local y API HTTP ligera, con validacion fail-closed, trazabilidad segura y supervision humana (Human-in-the-Loop / HITL) en casos ambiguos.
 
-## 2. Proyecto
-**n3n** es un banco de pruebas (*testbed*) minimalista y sin ruido para evaluar agentes de orquestación y auditar ofertas técnicas, separando evidencia verificable de relleno semántico, contradicciones o ambigüedades ("tapujos").
+## Requisitos
+- Python 3.10 o superior (usa la biblioteca estandar de Python).
+- Git (opcional, para clonar y actualizar el repositorio).
 
-Opera mediante una **pirámide acotada de 3 niveles** con corte obligatorio (`MAX_DEPTH = 3`) para evitar bucles infinitos, verborrea y consumo innecesario de recursos. Incluye tanto ejecución por línea de comandos (`runner.py`) como un mini servidor web local con carátula piramidal (`app.py`) sin dependencias externas.
+## Instalacion y ejecucion local
 
-## 3. Contacto de proyecto
-Puedes usar, estudiar y adaptar este proyecto libremente conforme a los términos de su licencia. Si tienes dudas, sugerencias o quieres colaborar, puedes escribirme a `azimut.protocol@proton.me` o abrir un *issue* en el repositorio.
+1. Clonar el repositorio:
+   git clone https://github.com/Cris-Diaz-EP/n3n.git
+   cd n3n
 
-## 4. Licencia
-Este proyecto es una obra original distribuida bajo la **Licencia MIT**. Consulta el archivo `LICENSE` en la raíz del repositorio para revisar los términos completos de uso, modificación y distribución.
+2. Iniciar la interfaz web y la API HTTP:
+   python app.py
+   Por defecto escucha en 127.0.0.1 en el puerto 8765 (http://127.0.0.1:8765).
 
-## 5. Fuente de verdad
-El comportamiento determinista del sistema se rige estrictamente por **`criterios.md`**, documento normativo que define:
-* Las 5 leyes de ejecución.
-* La taxonomía de clasificación y pesos (`IND_OK`, `IND_TRAD`, `IND_GAP`, `ADD_OK`, `ADD_GAP`, `NOISE`).
-* El diccionario de tapujos/equivalencias.
-* Los umbrales de decisión (`APROBADO`, `REQUIERE_HITL`, `FALLO_RUIDO`).
+## Endpoints
 
-## 6. Reglas de Integridad y Alcance
-* **Autoría y visión propia:** Diseño, reglas y criterios originales del autor; no constituye plagio ni vulnera derechos de autor de proyectos existentes.
-* **Cero humo:** No infiere, completa ni infla capacidades o experiencia sin respaldo explícito.
-* **Corte piramidal (`MAX_DEPTH = 3`):** Comprime información en cada nivel y detiene la ejecución obligatoriamente en el Nivel 3.
-* **Separación de ruido:** Descarta relleno semántico o adjetivos genéricos sin evidencia técnica verificable.
-* **Compuerta humana (`HITL`):** Pausa o marca revisión humana ante ambigüedades críticas o falta de evidencia.
-* **Salida mínima:** Limita el veredicto a una pantalla con máximo 3 hallazgos críticos.
+### GET /health
+Verifica el estado del servicio sin efectos secundarios.
 
----
+### POST /evaluar
+Evalua una entrada estructurada segun criterios.md mediante runner.py.
+- Requiere Content-Type: application/json.
+- Limite maximo de cuerpo: 1 MB.
+- Validacion fail-closed: rechaza claves desconocidas o estructuras invalidas en la raiz y en los requisitos.
+- Respuesta de error uniforme:
+  {"error": {"code": "CODIGO_DE_ERROR", "message": "Descripcion del error."}}
 
-## Arquitectura en 3 Niveles
+## Estructura del proyecto
+- app.py: servidor HTTP local, interfaz web y validacion/observabilidad (v1.1).
+- runner.py: motor determinista de evaluacion (MAX_DEPTH=3).
+- criterios.md: criterios y reglas de evaluacion.
+- tests/test_n3n.py: suite de 28 pruebas unitarias (unittest).
+- DOCUMENTACION_MAESTRA_N3N.md: documentacion general de referencia.
+- BITACORA_INTERNA_N3N.md: bitacora interna de fallos, arreglos y mejoras.
 
-1. **Nivel 1 — Estándar (`criterios.md`):**
-   Define las reglas de evaluación, pesos, equivalencias y umbrales de decisión.
-2. **Nivel 2 — Motor y Mini Servidor (`runner.py` / `app.py`):**
-   Cruza un caso de prueba contra `criterios.md`, aplica reglas de integridad, verifica el límite de pasos (`MAX_DEPTH = 3`) y expone tanto ejecución CLI como interfaz web local en `http://127.0.0.1:8765`.
-3. **Nivel 3 — Veredicto (`reporte.json`):**
-   Entrega una salida breve de una sola pantalla con estado final, puntaje de indispensables, máximo 3 hallazgos críticos, costo en pasos y acción sugerida.
+## Pruebas
+python -m unittest discover -s tests -v
 
----
-
-## Estructura del Repositorio
-
-```text
-n3n/
-├── README.md
-├── LICENSE
-├── criterios.md
-├── runner.py
-├── app.py
-└── ejemplos/
-    └── reporte_ejemplo.json
+## Alcance y seguridad
+Pensado para uso y pruebas locales (127.0.0.1). Antes de exponerlo en red o produccion, agrega autenticacion, HTTPS y rate limiting.
