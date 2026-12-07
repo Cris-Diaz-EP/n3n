@@ -397,6 +397,57 @@ class TestRegresionMotor(unittest.TestCase):
         self.assertNotIn("token", logs)
         self.assertNotIn("secreto", logs)
 
+    def test_post_evaluar_excluye_query_string_en_log(self):
+        import io
+        import json
+        import threading
+        from http.server import ThreadingHTTPServer
+        from urllib.error import HTTPError
+        from urllib.request import Request, urlopen
+        import app as n3n_app
+
+        buf = io.StringIO()
+        server = ThreadingHTTPServer(("127.0.0.1", 0), n3n_app.Handler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        handler = n3n_app.logger.handlers[0] if n3n_app.logger.handlers else None
+        orig_stream = handler.stream if handler else None
+        payload = json.dumps({
+            "evidencias": ["orquestacion modular de skills / flujos con validacion"],
+            "requisitos": [
+                {
+                    "tipo": "indispensable",
+                    "requisito": "Workflow orchestration",
+                    "evidencia": "orquestacion modular de skills / flujos con validacion",
+                }
+            ],
+        }).encode("utf-8")
+        try:
+            if handler is not None:
+                handler.stream = buf
+            req = Request(
+                f"http://127.0.0.1:{port}/evaluar?token=secreto",
+                data=payload,
+                headers={"Content-Type": "application/json; charset=utf-8"},
+                method="POST",
+            )
+            try:
+                with urlopen(req, timeout=3) as resp:
+                    self.assertEqual(resp.status, 200)
+            except HTTPError as err:
+                self.assertIn(err.code, (200, 400, 422))
+        finally:
+            if handler is not None and orig_stream is not None:
+                handler.stream = orig_stream
+            server.shutdown()
+            server.server_close()
+
+        logs = buf.getvalue()
+        self.assertIn("/evaluar", logs)
+        self.assertNotIn("token", logs)
+        self.assertNotIn("secreto", logs)
+
 
 if __name__ == "__main__":
     unittest.main()
