@@ -281,26 +281,27 @@ class Handler(BaseHTTPRequestHandler):
         self._responder_json(estado, {"error": {"code": codigo, "message": mensaje}})
 
     def do_GET(self):
+        ruta = urlsplit(self.path).path or "/"
         inicio = time.perf_counter()
         request_id = uuid.uuid4().hex[:12]
         try:
-            if self.path in ("/", "/index.html"):
+            if ruta in ("/", "/index.html"):
                 body = HTML_PAGE.encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
-                self._log_operativo(request_id, self.path, 200, inicio)
-            elif self.path == "/health":
+                self._log_operativo(request_id, ruta, 200, inicio)
+            elif ruta == "/health":
                 self._responder_json(200, {"status": "ok", "servicio": "n3n"})
-                self._log_operativo(request_id, self.path, 200, inicio)
+                self._log_operativo(request_id, ruta, 200, inicio)
             else:
                 self._responder_error(404, "NOT_FOUND", "Ruta no encontrada.")
-                self._log_operativo(request_id, self.path, 404, inicio)
+                self._log_operativo(request_id, ruta, 404, inicio)
         except Exception as exc:
             self._responder_error(500, "INTERNAL_ERROR", "No se pudo completar la solicitud por un error interno.")
-            self._log_operativo(request_id, self.path, 500, inicio, tipo_excepcion=type(exc).__name__)
+            self._log_operativo(request_id, ruta, 500, inicio, tipo_excepcion=type(exc).__name__)
 
     def _log_operativo(self, request_id: str, ruta: str, estado: int, inicio: float,
                        tipo_excepcion: str | None = None) -> None:
@@ -316,13 +317,14 @@ class Handler(BaseHTTPRequestHandler):
         logger.info(" ".join(partes))
 
     def do_POST(self):
+        ruta = urlsplit(self.path).path or "/"
         inicio = time.perf_counter()
         request_id = uuid.uuid4().hex[:12]
         try:
             self._do_post_evaluar(inicio, request_id)
         except Exception as exc:
             self._responder_error(500, "INTERNAL_ERROR", "No se pudo completar la evaluación por un error interno.")
-            self._log_operativo(request_id, self.path, 500, inicio, tipo_excepcion=type(exc).__name__)
+            self._log_operativo(request_id, ruta, 500, inicio, tipo_excepcion=type(exc).__name__)
 
     def _do_post_evaluar(self, inicio: float, request_id: str) -> None:
         if self.path != "/evaluar":

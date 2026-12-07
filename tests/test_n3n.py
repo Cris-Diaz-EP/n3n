@@ -364,6 +364,39 @@ class TestRegresionMotor(unittest.TestCase):
         self.assertEqual(reporte["estado"], "FALLO_RUIDO")
         self.assertEqual(reporte["puntaje_indispensables"], "0/1")
 
+    def test_log_excluye_query_string_en_ruta(self):
+        import io
+        import json
+        import threading
+        from http.server import ThreadingHTTPServer
+        from urllib.request import urlopen
+        import app as n3n_app
+
+        buf = io.StringIO()
+        server = ThreadingHTTPServer(("127.0.0.1", 0), n3n_app.N3NHandler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        handler = n3n_app.logger.handlers[0] if n3n_app.logger.handlers else None
+        orig_stream = handler.stream if handler else None
+        try:
+            if handler is not None:
+                handler.stream = buf
+            with urlopen(f"http://127.0.0.1:{port}/health?token=secreto", timeout=3) as resp:
+                self.assertEqual(resp.status, 200)
+                payload = json.loads(resp.read().decode("utf-8"))
+                self.assertIn("status", payload)
+        finally:
+            if handler is not None and orig_stream is not None:
+                handler.stream = orig_stream
+            server.shutdown()
+            server.server_close()
+
+        logs = buf.getvalue()
+        self.assertIn("/health", logs)
+        self.assertNotIn("token", logs)
+        self.assertNotIn("secreto", logs)
+
 
 if __name__ == "__main__":
     unittest.main()
