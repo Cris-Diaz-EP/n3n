@@ -29,16 +29,30 @@ Evalua una entrada estructurada segun criterios.md mediante runner.py.
 - Respuesta de error uniforme:
   {"error": {"code": "CODIGO_DE_ERROR", "message": "Descripcion del error."}}
 
+## Supervision Humana (Human-in-the-Loop / HITL)
+
+A diferencia de los flujos automatizados que completan vacios por suposicion, n3n incorpora una compuerta HITL obligatoria integrada con su validacion fail-closed:
+
+- Bloqueo ante ambiguedad: si una entrada tiene criterios incompletos, datos ausentes o margen de interpretacion, el motor detiene el cierre automatico y marca los puntos que requieren revision humana.
+- Trazabilidad segura: cada evaluacion registra su identificador (request_id) y estado sin exponer payloads ni datos sensibles.
+- Criterio humano al mando: el motor ordena y verifica bajo reglas deterministas (MAX_DEPTH=3), manteniendo la aprobacion critica y la vision final en manos del responsable humano.
+
 ## Estructura del proyecto
 - app.py: servidor HTTP local, interfaz web y validacion/observabilidad (v1.1).
 - runner.py: motor determinista de evaluacion (MAX_DEPTH=3).
 - criterios.md: criterios y reglas de evaluacion.
 - tests/test_n3n.py: suite de 28 pruebas unitarias (unittest).
 - DOCUMENTACION_MAESTRA_N3N.md: documentacion general de referencia.
-- BITACORA_INTERNA_N3N.md: bitacora interna de fallos, arreglos y mejoras.
 
 ## Pruebas
 python -m unittest discover -s tests -v
 
 ## Alcance y seguridad
-Pensado para uso y pruebas locales (127.0.0.1). Antes de exponerlo en red o produccion, agrega autenticacion, HTTPS y rate limiting.
+Pensado para uso y pruebas locales (127.0.0.1). Antes de exponerlo en red o produccion, agrega autenticacion, HTTPS, rate limiting y validacion humana previa.
+
+## Autoria y Uso
+
+- Creador: Cristian Felipe Gonzalez Diaz (@Cris-Diaz-EP)
+- Perfil profesional: LinkedIn ([TU_URL_DE_LINKEDIN])
+
+Aviso de derechos: Proyecto y metodologia creados por Cristian Felipe Gonzalez Diaz. Publicado con fines de demostracion tecnica y portafolio profesional. Todos los derechos reservados — no constituye software de codigo abierto ni autoriza su redistribucion, modificacion o uso comercial sin permiso expreso del autor.
