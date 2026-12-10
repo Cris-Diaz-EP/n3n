@@ -2,6 +2,11 @@
 
 Motor de evaluacion determinista con interfaz web local y API HTTP ligera, con validacion fail-closed, trazabilidad segura y supervision humana (Human-in-the-Loop / HITL) en casos ambiguos.
 
+> **Documentacion del repositorio (en orden):**
+> 1. [Guia explicativa](./docs/GUIA_EXPLICATIVA.md)
+> 2. [Errores y mejoras](./docs/ERRORES_Y_MEJORAS.md)
+> 3. [Pruebas y mediciones](./docs/PRUEBAS_Y_MEDICIONES.md)
+
 ## Requisitos
 - Python 3.10 o superior (usa la biblioteca estandar de Python).
 - Git (opcional, para clonar y actualizar el repositorio).
@@ -38,6 +43,10 @@ El sistema n3n integra revision humana como parte de su analisis:
 3. **Decision responsable:** el motor produce un veredicto determinista y recomienda una accion, pero la aprobacion, validacion documental y decision operativa corresponden a la persona responsable que revise el caso.
 
 ## Estructura del proyecto
+- README.md: portada ejecutiva y enlace ordenado a la documentacion en `docs/`.
+- docs/GUIA_EXPLICATIVA.md: guia explicativa de uso, arquitectura y compuerta HITL.
+- docs/ERRORES_Y_MEJORAS.md: registro de incidencias, diagnostico y mejoras aplicadas.
+- docs/PRUEBAS_Y_MEDICIONES.md: ejecucion de pruebas unitarias y mediciones.
 - app.py: servidor HTTP local, interfaz web y validacion/observabilidad (v1.1).
 - runner.py: motor determinista de evaluacion (MAX_DEPTH=3).
 - criterios.md: criterios y reglas de evaluacion.
