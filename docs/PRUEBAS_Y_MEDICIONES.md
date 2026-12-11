@@ -17,7 +17,7 @@ Record of unit test execution and available measurements for `n3n`.
 | Current repository test suite | `30` unit tests (`tests/test_n3n.py`) | Passed (`OK`) via `python -m unittest discover -s tests -v` |
 | Latest verified local run | `3.283s` (`2026-12-11`) | `30` tests passed (`OK`); covers HTTP isolation, structural validation, regression, and safe logging |
 | Prior verified local runs | `2.834s` and `2.800s` (`2026-12-10` to `2026-12-11`) | Baseline local verifications (`30` tests, `OK`) |
-| Earlier historical snapshot | `48` tests in `0.042s` `[TO_BE_COMPLETED_HITL]` | Historical reference prior to current `30`-test suite layout |
+| Earlier historical snapshot | `48` tests in `0.042s` (prior baseline) | Historical reference prior to current `30`-test suite layout (`db085f6`, `2026-12-11`) |
 
 ## 3. Verification Criteria
 - All `30` unit tests in `tests/test_n3n.py` must pass (`OK`).
