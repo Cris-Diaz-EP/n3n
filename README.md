@@ -51,7 +51,7 @@ Evaluates a structured payload against `criterios.md` via `runner.py`.
 - **Private AI Governance Protocol:** `n3n` was designed, structured, and audited using the author's proprietary AI governance protocol (`fail-closed` boundaries, deterministic execution, zero fabricated evidence, and mandatory `HITL` review). For intellectual property protection and methodological integrity, the source code, internal rules, and documentation of that governance protocol remain strictly private.
 - **Zero Runtime Token Consumption:** At runtime (`app.py` and `runner.py`), `n3n` runs 100% deterministically on the Python standard library with zero LLM API calls (`0` tokens per evaluation).
 - **Development Assistance & Estimated Footprint:** During auditing, test design, and documentation work, **Google Gemini (Google AI Plus plan, 128k context window)** was used strictly as an assistive tool under human supervision (`HITL`).
-  - *Estimated development footprint:* `~51,200` tokens estimated (approximated from ~40% cumulative session quota usage across review cycles—including `28%` recorded in the post-reset window on `2026-12-11`—where the platform dashboard reports percentage quota rather than exact API token counts).
+  - *Estimated development footprint:* `~51,200` tokens estimated across `~1.5` hours of active audit, testing, and release review (`~1` hour prior session + `27` minutes post-reset from `03:43` to `04:10` on `2026-12-11`, approximated from ~40% cumulative session quota usage—including `28%` in the post-reset window—where the platform dashboard reports percentage quota rather than exact API token counts).
 
 ## Project Structure
 - `README.md`: Executive overview and ordered links to `docs/`.
