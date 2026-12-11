@@ -62,5 +62,13 @@ Log of issues, diagnostics, and improvements applied in `n3n` under `fail-closed
 - **Applied improvement:** Handled `(ConnectionAbortedError, ConnectionResetError)` in `test_413_payload_too_large` while verifying `len(oversized) > app.MAX_REQUEST_BYTES` and retaining strict `413` / `PAYLOAD_TOO_LARGE` assertions when a full response is received.
 - **Verified result:** All `30` tests passed (`OK` in `3.313s`) on `2026-12-11`.
 
+## Entry #07 - Strict UTF-8 Without BOM Enforcement in CLI (`runner.py`)
+- **Reference (commit / date):** `414b852` / `2026-12-11`
+- **Context:** CLI case input parsing (`runner.py --caso ...`) on Windows PowerShell 5.1.
+- **Issue / deviation detected:** Files written with `Set-Content -Encoding UTF8` in Windows PowerShell 5.1 include a leading UTF-8 BOM (`0xEF 0xBB 0xBF`), which triggers `json.decoder.JSONDecodeError: Unexpected UTF-8 BOM` when `runner.py` reads the file with strict `encoding="utf-8"`.
+- **Root cause:** `runner.py` enforces standard BOM-free UTF-8 (`encoding="utf-8"`) rather than `utf-8-sig`, rejecting non-standard byte prefixes instead of silently normalizing input files.
+- **Applied improvement:** Documented the operational requirement to supply BOM-free UTF-8 JSON inputs on Windows (`[System.Text.UTF8Encoding]::new($false)` in PowerShell 5.1 or standard UTF-8 editors) rather than weakening strict input decoding.
+- **Verified result:** Confirmed via CLI smoke checks (`APROBADO` on `1/1` and `FALLO_RUIDO` on `0/1`, `costo_pasos: 3`) and `30` passing unit tests (`OK`) on `2026-12-11`.
+
 ---
 [<- Back to README](../README.md) | [Previous: Explanatory Guide](./GUIA_EXPLICATIVA.md) | [Next: Tests and Measurements ->](./PRUEBAS_Y_MEDICIONES.md)

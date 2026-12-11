@@ -17,6 +17,7 @@ Record of unit test execution and available measurements for `n3n`.
 | Current repository test suite | `30` unit tests (`tests/test_n3n.py`) | Passed (`OK`) via `python -m unittest discover -s tests -v` |
 | Latest verified local run | `3.323s` (`2026-12-11`, commit `306d988`) | `30` tests passed (`OK`) during end-to-end check (`py_compile`, CLI `--help`, full suite, clean working tree) |
 | Prior verified local runs | `3.313s`, `3.283s`, `2.834s`, and `2.800s` (`2026-12-10` to `2026-12-11`) | Prior local verifications (`30` tests, `OK`); full-suite wall-clock times rather than per-endpoint latency |
+| Repeated stability checks (`414b852`) | `3.291s`, `3.330s`, `3.341s`, `3.344s` (`2026-12-11`) | Repeated local `30`-test runs (`OK`) plus direct CLI checks (`APROBADO` `1/1` and `FALLO_RUIDO` `0/1`, `costo_pasos: 3`, BOM-free UTF-8) |
 | Earlier historical snapshot | `48` tests in `0.042s` (prior baseline) | Historical reference prior to current `30`-test suite layout (`db085f6`, `2026-12-11`) |
 
 ## 3. Verification Criteria
