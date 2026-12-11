@@ -217,8 +217,10 @@ class TestEngineRegression(unittest.TestCase):
                 conn.close()
             finally:
                 srv.shutdown()
+                t.join(timeout=2)
                 srv.server_close()
         finally:
+            handler.flush()
             app.logger.removeHandler(handler)
             app.logger.setLevel(prev_level)
 
