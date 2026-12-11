@@ -1,38 +1,38 @@
-[<- Volver a la portada](../README.md) | [Anterior: Guia explicativa](./GUIA_EXPLICATIVA.md) | [Siguiente: Pruebas y mediciones ->](./PRUEBAS_Y_MEDICIONES.md)
+[<- Back to README](../README.md) | [Previous: Explanatory Guide](./GUIA_EXPLICATIVA.md) | [Next: Tests and Measurements ->](./PRUEBAS_Y_MEDICIONES.md)
 
-# Errores y mejoras: `n3n`
+# Errors and Improvements: `n3n`
 
-Registro de incidencias, ajustes y mejoras aplicadas en `n3n` bajo criterio `fail-closed` y validacion humana (`HITL`).
-
----
-
-## Registro #01 - Rechazo seguro de entradas invalidas o fuera de esquema (`fail-closed`)
-- **Referencia (commit / fecha):** `[POR_COMPLETAR_HITL]`
-- **Contexto:** Endpoint `POST /evaluar` y validacion previa a `runner.py`.
-- **Error / desviacion detectada:** Posibilidad de que entradas con JSON invalido, tamano superior a `1 MB`, `Content-Type` incorrecto, claves desconocidas o estructuras/tipos invalidos llegaran a evaluarse o generaran respuestas inconsistentes.
-- **Diagnostico:** Necesidad de bloquear en la frontera de entrada y devolver un formato de error uniforme antes de invocar el motor.
-- **Mejora aplicada:** Validacion `fail-closed` en `app.py` con rechazo previo a la invocacion del motor y respuesta uniforme `{"error": {"code": "CODIGO_DE_ERROR", "message": "Descripcion del error."}}`.
-- **Resultado verificado:** Verificado mediante suite de pruebas (`tests/test_n3n.py`) `[POR_COMPLETAR_HITL: confirmar commit/fecha exactos]`.
+Log of issues, diagnostics, and improvements applied in `n3n` under `fail-closed` validation and Human-in-the-Loop (`HITL`) review.
 
 ---
 
-## Registro #02 - Prevencion de falsos aprobados ante ambiguedad o brechas (`REQUIERE_HITL`)
-- **Referencia (commit / fecha):** `[POR_COMPLETAR_HITL]`
-- **Contexto:** Flujo de evaluacion determinista y supervision humana (`HITL`).
-- **Error / desviacion detectada:** Casos con traducciones parciales, brechas verificables o cumplimiento insuficiente requieren revision humana en lugar de aprobacion automatica.
-- **Diagnostico:** La automatizacion sin compuerta explicita puede tratar casos incompletos o ambiguos como resueltos.
-- **Mejora aplicada:** Incorporacion del estado `REQUIERE_HITL` y separacion explicita entre el veredicto/recomendacion del motor y la decision responsable de la persona revisora.
-- **Resultado verificado:** `[POR_COMPLETAR_HITL: indicar evidencia o caso probado]`.
+## Entry #01 - Safe Rejection of Invalid or Out-of-Schema Inputs (`fail-closed`)
+- **Reference (commit / date):** `[TO_BE_COMPLETED_HITL]`
+- **Context:** `POST /evaluar` endpoint and pre-evaluation validation in `app.py`.
+- **Issue / deviation detected:** Risk that invalid JSON, payloads larger than `1 MiB`, wrong `Content-Type`, unknown keys, invalid structures, or unvalidated `tipo` values could reach evaluation or produce inconsistent responses.
+- **Root cause:** Need to enforce strict boundary validation and uniform error formatting before calling `runner.py`.
+- **Applied improvement:** Added `fail-closed` validation in `app.py` rejecting invalid payloads prior to engine execution and returning `{"error": {"code": "ERROR_CODE", "message": "Error description."}}`, plus closed `tipo` validation (`indispensable`, `adicional`, `ruido`).
+- **Verified result:** Covered in `tests/test_n3n.py` `[TO_BE_COMPLETED_HITL: confirm exact commit/date]`.
 
 ---
 
-## Registro #03 - Estandarizacion documental y limpieza de rutas locales
-- **Referencia (commit / fecha):** `[POR_COMPLETAR_HITL]`
-- **Contexto:** Documentacion tecnica y entregables de `n3n`.
-- **Error / desviacion detectada:** Necesidad de ordenar la documentacion en una secuencia clara (`README.md` -> `Guia explicativa` -> `Errores y mejoras` -> `Pruebas y mediciones`) y evitar rutas locales de equipo.
-- **Diagnostico:** Concentrar todo en un solo archivo o mantener rutas locales dificulta la lectura estructurada y la portabilidad.
-- **Mejora aplicada:** Organizacion de la documentacion en `README.md` y la carpeta `docs/` siguiendo el orden definido por el autor.
-- **Resultado verificado:** `[POR_COMPLETAR_HITL: validar tras commit docs:]`.
+## Entry #02 - Preventing False Approvals Under Ambiguity or Gaps (`REQUIERE_HITL`)
+- **Reference (commit / date):** `[TO_BE_COMPLETED_HITL]`
+- **Context:** Deterministic evaluation flow and Human-in-the-Loop (`HITL`) supervision.
+- **Issue / deviation detected:** Partial translations, verifiable gaps, or insufficient coverage require human review rather than automatic approval, and prohibited equivalences must not pass via literal text matching alone.
+- **Root cause:** Automated scoring without explicit gates and equivalence checks can treat incomplete or ambiguous cases as resolved.
+- **Applied improvement:** Added `REQUIERE_HITL` gating, blocked literal matches on `EQUIVALENCIAS_PROHIBIDAS`, and separated engine output from human decision-making.
+- **Verified result:** `[TO_BE_COMPLETED_HITL: record verified test evidence]`.
 
 ---
-[<- Volver a la portada](../README.md) | [Anterior: Guia explicativa](./GUIA_EXPLICATIVA.md) | [Siguiente: Pruebas y mediciones ->](./PRUEBAS_Y_MEDICIONES.md)
+
+## Entry #03 - Documentation Structure and Code Fence Cleanup
+- **Reference (commit / date):** `[TO_BE_COMPLETED_HITL]`
+- **Context:** Repository documentation and `docs/` sequence.
+- **Issue / deviation detected:** Needed clear documentation ordering (`README.md` -> `GUIA_EXPLICATIVA.md` -> `ERRORES_Y_MEJORAS.md` -> `PRUEBAS_Y_MEDICIONES.md`), full English consistency for the public release, and proper closing of the `bash` example block in `GUIA_EXPLICATIVA.md`.
+- **Root cause:** Unclosed code blocks, mixed language labels, and outdated test counts reduce clarity for reviewers.
+- **Applied improvement:** Standardized `README.md` and `docs/` in English with closed code blocks and transparent `HITL` / AI footprint notes.
+- **Verified result:** `[TO_BE_COMPLETED_HITL: confirm after docs commit]`.
+
+---
+[<- Back to README](../README.md) | [Previous: Explanatory Guide](./GUIA_EXPLICATIVA.md) | [Next: Tests and Measurements ->](./PRUEBAS_Y_MEDICIONES.md)

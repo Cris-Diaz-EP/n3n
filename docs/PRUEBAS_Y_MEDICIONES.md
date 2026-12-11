@@ -1,27 +1,28 @@
-[<- Volver a la portada](../README.md) | [Anterior: Errores y mejoras](./ERRORES_Y_MEJORAS.md)
+[<- Back to README](../README.md) | [Previous: Errors and Improvements](./ERRORES_Y_MEJORAS.md)
 
-# Pruebas y mediciones: `n3n`
+# Tests and Measurements: `n3n`
 
-Registro de ejecucion de pruebas unitarias y mediciones disponibles de `n3n`.
+Record of unit test execution and available measurements for `n3n`.
 
-## 1. Ejecucion de pruebas unitarias
-- **Suite:** `tests/test_n3n.py` (`30` pruebas unitarias con `unittest`).
-- **Comando:**
+## 1. Unit Test Execution
+- **Suite:** `tests/test_n3n.py` (`30` unit tests via `unittest`).
+- **Command:**
   ```bash
   python -m unittest discover -s tests -v
   ```
 
-## 2. Mediciones registradas
-| Concepto / Corte | Valor registrado | Observacion |
+## 2. Recorded Measurements
+| Metric / Snapshot | Recorded Value | Notes |
 | :--- | :--- | :--- |
-| Suite de pruebas del repositorio | 30 pruebas unitarias (`tests/test_n3n.py`) | Ejecutadas sin fallos (`OK`) mediante `python -m unittest discover -s tests -v` |
-| Tiempo de ejecucion local verificado | `2.800s` (10-12-2026) | Incluye pruebas de aislamiento HTTP, validacion estructural, regresion y no filtracion de logs |
-| Corte previo de referencia | 48 pruebas en `0.042s` `[POR_COMPLETAR_HITL]` | Dato historico previo; la suite vigente del repositorio consta de 30 pruebas unitarias |
+| Current repository test suite | `30` unit tests (`tests/test_n3n.py`) | Passed (`OK`) via `python -m unittest discover -s tests -v` |
+| Latest verified local run | `3.283s` (`2026-12-11`) | `30` tests passed (`OK`); covers HTTP isolation, structural validation, regression, and safe logging |
+| Prior verified local runs | `2.834s` and `2.800s` (`2026-12-10` to `2026-12-11`) | Baseline local verifications (`30` tests, `OK`) |
+| Earlier historical snapshot | `48` tests in `0.042s` `[TO_BE_COMPLETED_HITL]` | Historical reference prior to current `30`-test suite layout |
 
-## 3. Criterios de verificacion
-- Todas las pruebas unitarias en `tests/test_n3n.py` deben ejecutarse sin fallos (`OK`).
-- Los casos de entrada invalida o fuera de limite (`> 1 MB`, JSON invalido, claves desconocidas, tipos invalidos) deben rechazarse de forma `fail-closed` sin invocar el motor.
-- Todo cambio en el repositorio o documentacion pasa por validacion **HITL**.
+## 3. Verification Criteria
+- All `30` unit tests in `tests/test_n3n.py` must pass (`OK`).
+- Invalid or oversized inputs (`> 1 MiB`, invalid JSON, unknown keys, invalid types) must fail closed without invoking the evaluator.
+- All repository and documentation changes go through `HITL` validation.
 
 ---
-[<- Volver a la portada](../README.md) | [Anterior: Errores y mejoras](./ERRORES_Y_MEJORAS.md)
+[<- Back to README](../README.md) | [Previous: Errors and Improvements](./ERRORES_Y_MEJORAS.md)

@@ -6,7 +6,7 @@ import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from runner import ejecutar_auditoria
+from runner import TIPOS_VALIDOS, ejecutar_auditoria
 
 BASE_DIR = Path(__file__).resolve().parent
 CRITERIOS_PATH = BASE_DIR / "criterios.md"
@@ -27,14 +27,14 @@ if not logger.handlers:
 
 def validar_entrada(caso: object) -> str | None:
     if not isinstance(caso, dict):
-        return "La raíz del JSON debe ser un objeto."
+        return "JSON root must be an object."
 
     if "evidencias" not in caso or "requisitos" not in caso:
-        return 'El JSON debe incluir las claves "evidencias" y "requisitos".'
+        return 'JSON must include "evidencias" and "requisitos" keys.'
 
     claves_desconocidas = set(caso.keys()) - CLAVES_RAIZ_VALIDAS
     if claves_desconocidas:
-        return "Claves no reconocidas en la raiz del JSON (se rechazan por seguridad)."
+        return "Unrecognized keys in JSON root (rejected by fail-closed policy)."
 
     evidencias = caso.get("evidencias")
     requisitos = caso.get("requisitos")
@@ -42,36 +42,39 @@ def validar_entrada(caso: object) -> str | None:
     if not isinstance(evidencias, list) or not all(
         isinstance(evidencia, str) for evidencia in evidencias
     ):
-        return '"evidencias" debe ser una lista de textos.'
+        return '"evidencias" must be a list of strings.'
 
     if not isinstance(requisitos, list):
-        return '"requisitos" debe ser una lista.'
+        return '"requisitos" must be a list.'
 
     for indice, item in enumerate(requisitos):
         if not isinstance(item, dict):
-            return f"El requisito {indice + 1} debe ser un objeto."
+            return f"Requirement {indice + 1} must be an object."
 
         claves_desconocidas_req = set(item.keys()) - CLAVES_REQUISITO_VALIDAS
         if claves_desconocidas_req:
-            return f"El requisito {indice + 1} contiene claves no reconocidas (se rechazan por seguridad)."
+            return f"Requirement {indice + 1} contains unrecognized keys (rejected by fail-closed policy)."
 
         for campo in ("tipo", "requisito", "evidencia"):
             if campo in item and not isinstance(item[campo], str):
-                return f'El campo "{campo}" del requisito {indice + 1} debe ser texto.'
+                return f'Field "{campo}" in requirement {indice + 1} must be a string.'
+
+        if "tipo" in item and item["tipo"].lower().strip() not in TIPOS_VALIDOS:
+            return f'Field "tipo" in requirement {indice + 1} must be one of: indispensable, adicional, ruido.'
 
         for campo in ("via_traduccion", "resaltar_ruido"):
             if campo in item and not isinstance(item[campo], bool):
-                return f'El campo "{campo}" del requisito {indice + 1} debe ser booleano.'
+                return f'Field "{campo}" in requirement {indice + 1} must be a boolean.'
 
     return None
 
 
 HTML_PAGE = """<!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>n3n — Carátula</title>
+  <title>n3n — Overview</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -160,7 +163,7 @@ HTML_PAGE = """<!doctype html>
 </head>
 <body>
   <main class="caratula">
-    <button class="icono-btn" id="btnIcono" title="Abrir motor n3n" aria-label="Ícono piramidal n3n">
+    <button class="icono-btn" id="btnIcono" title="Open n3n engine" aria-label="n3n pyramid icon">
       <svg width="120" height="104" viewBox="0 0 120 104" fill="none" xmlns="http://www.w3.org/2000/svg">
         <polygon points="60,8 112,96 8,96" stroke="#58a6ff" stroke-width="3.5" fill="#16202e" />
         <line x1="25" y1="68" x2="95" y2="68" stroke="#30363d" stroke-width="2" />
@@ -173,29 +176,29 @@ HTML_PAGE = """<!doctype html>
     <section class="panel" id="panel">
       <textarea id="jsonInput">{
   "evidencias": [
-    "auditoria determinista con corte MAX_DEPTH=3",
-    "validacion estricta de esquema JSON de salida"
+    "deterministic audit with MAX_DEPTH=3 cutoff",
+    "strict JSON output schema validation"
   ],
   "requisitos": [
     {
       "tipo": "indispensable",
-      "requisito": "Auditoria determinista con corte MAX_DEPTH=3",
-      "evidencia": "auditoria determinista con corte MAX_DEPTH=3"
+      "requisito": "Deterministic audit with MAX_DEPTH=3 cutoff",
+      "evidencia": "deterministic audit with MAX_DEPTH=3 cutoff"
     },
     {
       "tipo": "indispensable",
-      "requisito": "Validacion estricta de esquema JSON de salida",
-      "evidencia": "validacion estricta de esquema JSON de salida"
+      "requisito": "Strict JSON output schema validation",
+      "evidencia": "strict JSON output schema validation"
     },
     {
       "tipo": "indispensable",
-      "requisito": "Implementacion de servidor MCP",
+      "requisito": "MCP server implementation",
       "evidencia": ""
     }
   ]
 }</textarea>
       <div class="acciones">
-        <button class="accion" id="btnEvaluar">Evaluar</button>
+        <button class="accion" id="btnEvaluar">Evaluate</button>
       </div>
       <pre id="resultado" role="status" aria-live="polite">{}</pre>
     </section>
@@ -218,14 +221,14 @@ HTML_PAGE = """<!doctype html>
         payload = JSON.parse(jsonInput.value);
       } catch {
         resultado.textContent = JSON.stringify({
-          error: "El JSON no es válido. Revisa comas, comillas y llaves."
+          error: "Invalid JSON. Check commas, quotes, and braces."
         }, null, 2);
         return;
       }
 
       btnEvaluar.disabled = true;
-      btnEvaluar.textContent = "Evaluando…";
-      resultado.textContent = "Procesando evaluación…";
+      btnEvaluar.textContent = "Evaluating\u2026";
+      resultado.textContent = "Running evaluation\u2026";
 
       try {
         const resp = await fetch("/evaluar", {
@@ -238,12 +241,12 @@ HTML_PAGE = """<!doctype html>
         try {
           data = JSON.parse(texto);
         } catch {
-          throw new Error("El servidor devolvió una respuesta no válida.");
+          throw new Error("Server returned an invalid response.");
         }
 
         if (!resp.ok) {
           resultado.textContent = JSON.stringify({
-            error: data.error || `La solicitud falló (HTTP ${resp.status}).`
+            error: data.error || `Request failed (HTTP ${resp.status}).`
           }, null, 2);
           return;
         }
@@ -252,12 +255,12 @@ HTML_PAGE = """<!doctype html>
       } catch (err) {
         resultado.textContent = JSON.stringify({
           error: err instanceof TypeError
-            ? "No se pudo conectar con el servidor. Verifica que n3n esté en ejecución e inténtalo de nuevo."
+            ? "Could not connect to server. Confirm n3n is running and try again."
             : err.message
         }, null, 2);
       } finally {
         btnEvaluar.disabled = false;
-        btnEvaluar.textContent = "Evaluar";
+        btnEvaluar.textContent = "Evaluate";
       }
     });
   </script>
@@ -294,13 +297,13 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(body)
                 self._log_operativo(request_id, ruta, 200, inicio)
             elif ruta == "/health":
-                self._responder_json(200, {"status": "ok", "servicio": "n3n"})
+                self._responder_json(200, {"status": "ok", "service": "n3n"})
                 self._log_operativo(request_id, ruta, 200, inicio)
             else:
-                self._responder_error(404, "NOT_FOUND", "Ruta no encontrada.")
+                self._responder_error(404, "NOT_FOUND", "Route not found.")
                 self._log_operativo(request_id, ruta, 404, inicio)
         except Exception as exc:
-            self._responder_error(500, "INTERNAL_ERROR", "No se pudo completar la solicitud por un error interno.")
+            self._responder_error(500, "INTERNAL_ERROR", "Could not complete request due to an internal error.")
             self._log_operativo(request_id, ruta, 500, inicio, tipo_excepcion=type(exc).__name__)
 
     def _log_operativo(self, request_id: str, ruta: str, estado: int, inicio: float,
@@ -323,40 +326,40 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self._do_post_evaluar(inicio, request_id)
         except Exception as exc:
-            self._responder_error(500, "INTERNAL_ERROR", "No se pudo completar la evaluación por un error interno.")
+            self._responder_error(500, "INTERNAL_ERROR", "Could not complete evaluation due to an internal error.")
             self._log_operativo(request_id, ruta, 500, inicio, tipo_excepcion=type(exc).__name__)
 
     def _do_post_evaluar(self, inicio: float, request_id: str) -> None:
         ruta = urlsplit(self.path).path or "/"
         if ruta != "/evaluar":
-            self._responder_error(404, "NOT_FOUND", "Ruta no encontrada.")
+            self._responder_error(404, "NOT_FOUND", "Route not found.")
             self._log_operativo(request_id, ruta, 404, inicio)
             return
 
         if self.headers.get_content_type() != "application/json":
-            self._responder_error(415, "UNSUPPORTED_MEDIA_TYPE", "El tipo de contenido debe ser application/json.")
+            self._responder_error(415, "UNSUPPORTED_MEDIA_TYPE", "Content-Type must be application/json.")
             self._log_operativo(request_id, ruta, 415, inicio)
             return
 
         raw_length = self.headers.get("Content-Length")
         if raw_length is None:
-            self._responder_error(411, "LENGTH_REQUIRED", "La solicitud debe indicar su tamaño.")
+            self._responder_error(411, "LENGTH_REQUIRED", "Request must specify Content-Length.")
             self._log_operativo(request_id, ruta, 411, inicio)
             return
 
         try:
             length = int(raw_length)
         except (TypeError, ValueError):
-            self._responder_error(400, "BAD_REQUEST", "El tamaño de la solicitud no es válido.")
+            self._responder_error(400, "BAD_REQUEST", "Invalid Content-Length value.")
             self._log_operativo(request_id, ruta, 400, inicio)
             return
 
         if length < 0:
-            self._responder_error(400, "BAD_REQUEST", "El tamaño de la solicitud no es válido.")
+            self._responder_error(400, "BAD_REQUEST", "Invalid Content-Length value.")
             self._log_operativo(request_id, ruta, 400, inicio)
             return
         if length > MAX_REQUEST_BYTES:
-            self._responder_error(413, "PAYLOAD_TOO_LARGE", "La solicitud supera el tamaño máximo permitido (1 MiB).")
+            self._responder_error(413, "PAYLOAD_TOO_LARGE", "Request body exceeds maximum size (1 MiB).")
             self._log_operativo(request_id, ruta, 413, inicio)
             return
 
@@ -364,7 +367,7 @@ class Handler(BaseHTTPRequestHandler):
             raw = self.rfile.read(length).decode("utf-8-sig")
             caso_data = json.loads(raw)
         except (UnicodeDecodeError, json.JSONDecodeError):
-            self._responder_error(400, "BAD_REQUEST", "El cuerpo debe contener JSON válido codificado en UTF-8.")
+            self._responder_error(400, "BAD_REQUEST", "Request body must be valid UTF-8 JSON.")
             self._log_operativo(request_id, ruta, 400, inicio)
             return
 
@@ -377,7 +380,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             reporte = ejecutar_auditoria(caso_data, CRITERIOS_PATH)
         except Exception as exc:
-            self._responder_error(500, "INTERNAL_ERROR", "No se pudo completar la evaluación por un error interno.")
+            self._responder_error(500, "INTERNAL_ERROR", "Could not complete evaluation due to an internal error.")
             self._log_operativo(request_id, ruta, 500, inicio, tipo_excepcion=type(exc).__name__)
             return
 
@@ -390,7 +393,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def run():
     server = ThreadingHTTPServer((HOST, PORT), Handler)
-    print(f"n3n corriendo en http://{HOST}:{PORT}")
+    print(f"n3n running at http://{HOST}:{PORT}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

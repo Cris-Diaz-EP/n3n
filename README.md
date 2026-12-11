@@ -1,80 +1,86 @@
-﻿# n3n
+# n3n
 
-Motor de evaluacion determinista con interfaz web local y API HTTP ligera, con validacion fail-closed, trazabilidad segura y supervision humana (Human-in-the-Loop / HITL) en casos ambiguos.
+Deterministic evaluation engine with a local web UI and lightweight HTTP API, featuring `fail-closed` input validation, safe operational logging, and Human-in-the-Loop (`HITL`) oversight for ambiguous cases.
 
-> **Documentacion del repositorio (en orden):**
-> 1. [Guia explicativa](./docs/GUIA_EXPLICATIVA.md)
-> 2. [Errores y mejoras](./docs/ERRORES_Y_MEJORAS.md)
-> 3. [Pruebas y mediciones](./docs/PRUEBAS_Y_MEDICIONES.md)
+> **Repository documentation (in order):**
+> 1. [Explanatory Guide](./docs/GUIA_EXPLICATIVA.md)
+> 2. [Errors and Improvements](./docs/ERRORES_Y_MEJORAS.md)
+> 3. [Tests and Measurements](./docs/PRUEBAS_Y_MEDICIONES.md)
 
-## Requisitos
-- Python 3.10 o superior (usa la biblioteca estandar de Python).
-- Git (opcional, para clonar y actualizar el repositorio).
+## Requirements
+- Python 3.10 or higher (uses the Python standard library only).
+- Git (optional, for cloning and updating the repository).
 
-## Instalacion y ejecucion local
+## Local Installation and Execution
 
-1. Clonar el repositorio:
+1. Clone the repository:
+   ```bash
    git clone https://github.com/Cris-Diaz-EP/n3n.git
    cd n3n
+   ```
 
-2. Iniciar la interfaz web y la API HTTP:
+2. Start the web UI and HTTP API:
+   ```bash
    python app.py
-   Por defecto escucha en 127.0.0.1 en el puerto 8765 (http://127.0.0.1:8765).
+   ```
+   By default it listens on `127.0.0.1` port `8765` (`http://127.0.0.1:8765`).
 
 ## Endpoints
 
-### GET /health
-Verifica el estado del servicio sin efectos secundarios.
+### `GET /health`
+Checks service health without side effects.
 
-### POST /evaluar
-Evalua una entrada estructurada segun criterios.md mediante runner.py.
-- Requiere Content-Type: application/json.
-- Limite maximo de cuerpo: 1 MB.
-- Validacion fail-closed: rechaza claves desconocidas o estructuras invalidas en la raiz y en los requisitos.
-- Respuesta de error uniforme:
-  {"error": {"code": "CODIGO_DE_ERROR", "message": "Descripcion del error."}}
+### `POST /evaluar`
+Evaluates a structured payload against `criterios.md` via `runner.py`.
+- Requires `Content-Type: application/json`.
+- Maximum body size: `1 MiB` (`1,048,576` bytes).
+- `fail-closed` validation: rejects unknown keys, invalid types, or invalid structures in root and requirement items before invoking the evaluator.
+- Uniform error format:
+  ```json
+  {"error": {"code": "ERROR_CODE", "message": "Error description."}}
+  ```
 
-## Supervision humana (HITL)
+## Human-in-the-Loop (`HITL`) Oversight
 
-El sistema n3n integra revision humana como parte de su analisis:
+1. **`fail-closed` validation:** Invalid JSON, oversized payloads, malformed structures, or invalid types are rejected before invoking `runner.py`.
+2. **`HITL` gate:** Partial translations, verifiable gaps, or insufficient coverage can return `REQUIERE_HITL` instead of automatic approval.
+3. **Responsible decision:** The engine produces a deterministic verdict and suggested action, while final approval, document verification, and operational decisions remain with the human reviewer.
 
-1. **Validacion fail-closed:** ante JSON invalido, contenido excesivo, estructura incorrecta o tipos no admitidos, la solicitud se rechaza sin invocar el motor.
-2. **Compuerta HITL:** si el motor identifica traducciones parciales, brechas verificables o cumplimiento insuficiente, puede devolver `REQUIERE_HITL` en lugar de presentar el caso como aprobado automaticamente.
-3. **Decision responsable:** el motor produce un veredicto determinista y recomienda una accion, pero la aprobacion, validacion documental y decision operativa corresponden a la persona responsable que revise el caso.
+## Transparency, Governance & AI Footprint
 
-## Estructura del proyecto
-- README.md: portada ejecutiva y enlace ordenado a la documentacion en `docs/`.
-- docs/GUIA_EXPLICATIVA.md: guia explicativa de uso, arquitectura y compuerta HITL.
-- docs/ERRORES_Y_MEJORAS.md: registro de incidencias, diagnostico y mejoras aplicadas.
-- docs/PRUEBAS_Y_MEDICIONES.md: ejecucion de pruebas unitarias y mediciones.
-- app.py: servidor HTTP local, interfaz web y validacion/observabilidad (v1.1).
-- runner.py: motor determinista de evaluacion (MAX_DEPTH=3).
-- criterios.md: criterios y reglas de evaluacion.
-- tests/test_n3n.py: suite de 28 pruebas unitarias (unittest).
+- **Private AI Governance Protocol:** `n3n` was designed, structured, and audited using the author's proprietary AI governance protocol (`fail-closed` boundaries, deterministic execution, zero fabricated evidence, and mandatory `HITL` review). For intellectual property protection and methodological integrity, the source code, internal rules, and documentation of that governance protocol remain strictly private.
+- **Zero Runtime Token Consumption:** At runtime (`app.py` and `runner.py`), `n3n` runs 100% deterministically on the Python standard library with zero LLM API calls (`0` tokens per evaluation).
+- **Development Assistance & Estimated Footprint:** During auditing, test design, and documentation work, **Google Gemini (Google AI Plus plan, 128k context window)** was used strictly as an assistive tool under human review (`HITL`).
+  - *Estimated development footprint:* up to `~300,000` tokens estimated (may be lower depending on final review cycles; `[TO_BE_COMPLETED_HITL: confirm final estimate upon release]`).
 
-## Pruebas
+## Project Structure
+- `README.md`: Executive overview and ordered links to `docs/`.
+- `docs/GUIA_EXPLICATIVA.md`: Usage, architecture, and `HITL` gate guide.
+- `docs/ERRORES_Y_MEJORAS.md`: Issue log, root causes, and applied improvements.
+- `docs/PRUEBAS_Y_MEDICIONES.md`: Unit test execution and recorded measurements.
+- `app.py`: Local HTTP server, web UI, input validation, and operational logging (`v1.1`).
+- `runner.py`: Deterministic evaluation engine (`MAX_DEPTH = 3`).
+- `criterios.md`: Evaluation rules and criteria.
+- `tests/test_n3n.py`: Unit test suite (`30` tests via `unittest`).
+
+## Tests
+```bash
 python -m unittest discover -s tests -v
+```
 
-## Alcance y seguridad
-Pensado para uso y pruebas locales (127.0.0.1). Antes de exponerlo en red o produccion, agrega autenticacion, HTTPS, rate limiting y validacion humana previa.
+## Scope and Security
+Designed for local use and testing (`127.0.0.1`). Before exposing over a network or in production, add authentication, HTTPS, rate limiting, and prior human authorization.
 
-## Autoria y contacto
+## Author and Contact
 
-n3n es una obra original creada y desarrollada por:
+Created and maintained by:
 
 **Cristian Felipe Gonzalez Diaz**
-*(Identificado como **Cris-Diaz-EP** en entornos tecnicos y de desarrollo)*
+*(Identified as **Cris-Diaz-EP** in technical and development environments)*
 
 - **GitHub:** [@Cris-Diaz-EP](https://github.com/Cris-Diaz-EP)
 - **LinkedIn:** [Cristian Felipe Gonzalez Diaz](https://www.linkedin.com/in/cristian-gonzalez-diaz-azimut/)
-- **Contacto directo:** [azimut.protocol@proton.me](mailto:azimut.protocol@proton.me)
+- **Direct Contact:** [azimut.protocol@proton.me](mailto:azimut.protocol@proton.me)
 
-### Derechos de autor y propiedad intelectual
-
-Copyright (c) 2026 Cristian Felipe Gonzalez Diaz. **Todos los derechos reservados.**
-
-La autoria intelectual, el diseno y los textos de este repositorio pertenecen exclusivamente a Cristian Felipe Gonzalez Diaz. Este repositorio se publica unicamente con fines de demostracion tecnica, evaluacion y portafolio profesional.
-
-**Se permite** su lectura, descarga (clonacion) y uso personal o de evaluacion interna sin fines de lucro, siempre que se conserve intacta la atribucion de autoria original y la integridad de sus reglas.
-
-**Queda prohibido** corromper o alterar su contenido para presentarlo como obra propia, el plagio, la atribucion de autoria ajena, su redistribucion publica o su uso comercial sin autorizacion expresa y por escrito del autor. Consulta el archivo [`LICENSE`](LICENSE).
+## License
+Distributed under the [MIT License](LICENSE).

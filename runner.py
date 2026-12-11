@@ -14,18 +14,34 @@ PESOS = {
     "NOISE": 0.0,
 }
 
+TIPOS_VALIDOS = {"indispensable", "adicional", "ruido"}
+
 EQUIVALENCIAS_VALIDAS = {
     "diseno de sistemas agenticos": "orquestacion modular de skills / flujos con validacion",
     "workflow orchestration": "orquestacion modular de skills / flujos con validacion",
+    "agentic systems design": "modular skill / workflow orchestration with validation",
     "seguridad y proteccion de datos en ia": "enmascaramiento local de datos + reglas de bloqueo",
+    "ai data security and protection": "local data masking + blocking rules",
     "evaluacion y depuracion de llms (evals)": "pruebas de estres, control de fallos y bitacoras de salida",
+    "llm evaluation and debugging (evals)": "stress testing, failure controls, and output logs",
 }
 
 EQUIVALENCIAS_PROHIBIDAS = {
     "implementacion de servidor mcp",
+    "mcp server implementation",
     "bases de datos vectoriales / rag",
+    "vector databases / rag",
     "rag",
     "mcp",
+}
+
+NOISE_KEYWORDS = {
+    "proactive",
+    "passion",
+    "dynamic environment",
+    "proactivo",
+    "pasion",
+    "entorno dinamico",
 }
 
 
@@ -35,10 +51,10 @@ def normalizar(texto: str) -> str:
 
 def validar_criterios(ruta_criterios: Path) -> str:
     if not ruta_criterios.exists():
-        raise FileNotFoundError(f"No se encuentra {ruta_criterios}")
+        raise FileNotFoundError(f"Criteria file not found: {ruta_criterios}")
     contenido = ruta_criterios.read_text(encoding="utf-8")
     if "MAX_DEPTH = 3" not in contenido:
-        raise ValueError("criterios.md no declara MAX_DEPTH = 3")
+        raise ValueError("Criteria file does not declare MAX_DEPTH = 3")
     return contenido
 
 
@@ -48,33 +64,33 @@ def clasificar_requisito(item: dict[str, Any], evidencia_set: set[str]) -> tuple
     req_norm = normalizar(requisito)
     evidencia = normalizar(item.get("evidencia", ""))
 
-    if tipo == "ruido" or req_norm in {"proactivo", "pasion", "entorno dinamico"}:
-        return "NOISE", f"Ruido o requisito no tecnico descartado: {requisito}"
+    if tipo == "ruido" or req_norm in NOISE_KEYWORDS:
+        return "NOISE", f"Noise or non-technical item discarded: {requisito}"
 
-    if req_norm in EQUIVALENCIAS_PROHIBIDAS and evidencia not in evidencia_set:
-        return "IND_GAP", f"Brecha real en {requisito} (sin evidencia verificable)"
+    if req_norm in EQUIVALENCIAS_PROHIBIDAS:
+        return "IND_GAP", f"Real gap in {requisito} (prohibited equivalence without direct verification)"
 
     if evidencia and evidencia in evidencia_set:
         if tipo == "adicional":
-            return "ADD_OK", f"Adicional verificado: {requisito}"
+            return "ADD_OK", f"Optional requirement verified: {requisito}"
         if item.get("via_traduccion", False) or req_norm in EQUIVALENCIAS_VALIDAS:
-            return "IND_TRAD", f"Traduccion pendiente/parcial en {requisito}"
-        return "IND_OK", f"Indispensable verificado: {requisito}"
+            return "IND_TRAD", f"Pending or partial translation in {requisito}"
+        return "IND_OK", f"Indispensable requirement verified: {requisito}"
 
     if tipo == "adicional":
-        return "ADD_GAP", f"Adicional sin evidencia: {requisito}"
+        return "ADD_GAP", f"Optional requirement without evidence: {requisito}"
 
-    return "IND_GAP", f"Brecha real en {requisito} (sin evidencia declarada)"
+    return "IND_GAP", f"Real gap in {requisito} (no declared evidence)"
 
 
 def ejecutar_auditoria(caso: dict[str, Any], ruta_criterios: Path) -> dict[str, Any]:
     validar_criterios(ruta_criterios)
 
-    pasos = 1  # Nivel 1: carga y validacion de estandar
+    pasos = 1  # Level 1: load and validate criteria standard
     evidencia_declarada = {normalizar(e) for e in caso.get("evidencias", [])}
     requisitos = caso.get("requisitos", [])
 
-    pasos += 1  # Nivel 2: clasificacion y calculo de corte
+    pasos += 1  # Level 2: classify requirements and compute cutoff metrics
     puntaje_ind = 0.0
     total_ind = 0
     tiene_trad = False
@@ -97,20 +113,20 @@ def ejecutar_auditoria(caso: dict[str, Any], ruta_criterios: Path) -> dict[str, 
         elif codigo == "NOISE" and item.get("resaltar_ruido", False):
             hallazgos.append(mensaje)
 
-    pasos = min(pasos + 1, MAX_DEPTH)  # Nivel 3: sintesis y veredicto final (corte estricto)
+    pasos = min(pasos + 1, MAX_DEPTH)  # Level 3: synthesis and final verdict (strict cutoff)
 
     porcentaje = (puntaje_ind / total_ind * 100.0) if total_ind > 0 else 0.0
     hallazgos_acotados = hallazgos[:3]
 
     if porcentaje < 50.0:
         estado = "FALLO_RUIDO"
-        accion = "Descartar o replantear el caso por debajo del umbral minimo de evidencia."
+        accion = "Discard or revise the case because verified indispensable evidence is below the 50% threshold."
     elif porcentaje >= 75.0 and not tiene_gap_critico and not tiene_trad:
         estado = "APROBADO"
-        accion = "Avanzar con la evidencia verificada sin ajustes adicionales."
+        accion = "Proceed with verified evidence without additional adjustments."
     else:
         estado = "REQUIERE_HITL"
-        accion = "Ajustar palabras clave verificables o validar brechas antes de avanzar."
+        accion = "Refine verifiable keywords or validate gaps with human review before proceeding."
 
     puntaje_str = f"{puntaje_ind:g}/{total_ind}"
 
@@ -124,10 +140,10 @@ def ejecutar_auditoria(caso: dict[str, Any], ruta_criterios: Path) -> dict[str, 
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Motor minimalista n3n (MAX_DEPTH = 3)")
-    parser.add_argument("--caso", type=Path, required=True, help="Ruta a JSON de entrada")
+    parser = argparse.ArgumentParser(description="Minimal deterministic evaluator n3n (MAX_DEPTH = 3)")
+    parser.add_argument("--caso", type=Path, required=True, help="Path to input JSON")
     parser.add_argument("--criterios", type=Path, default=Path("criterios.md"))
-    parser.add_argument("--salida", type=Path, default=None, help="Ruta opcional para guardar reporte.json")
+    parser.add_argument("--salida", type=Path, default=None, help="Optional path to save report.json")
     args = parser.parse_args()
 
     caso_data = json.loads(args.caso.read_text(encoding="utf-8"))
@@ -136,7 +152,7 @@ def main() -> None:
 
     if args.salida:
         args.salida.parent.mkdir(parents=True, exist_ok=True)
-        args.salida.write_text(salida_json + "\n", encoding="utf-8")
+        args.salida.write_text(salida_json + "\\n", encoding="utf-8")
 
     print(salida_json)
 
