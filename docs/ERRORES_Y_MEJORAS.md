@@ -34,5 +34,33 @@ Log of issues, diagnostics, and improvements applied in `n3n` under `fail-closed
 - **Applied improvement:** Standardized `README.md` and `docs/` in English with closed code blocks and transparent `HITL` / AI footprint notes.
 - **Verified result:** Confirmed in release commit `db085f6` on `2026-12-11`.
 
+## Entry #04 - `MAX_DEPTH` Stage Semantics Alignment in `runner.py`
+- **Reference (commit / date):** `730230a` / `2026-12-11`
+- **Context:** Evaluation loop and step depth reporting in `runner.py`.
+- **Issue / deviation detected:** An unused `if pasos > MAX_DEPTH: break` check inside `for item in requisitos:` could look like an active item-count cutoff while `pasos` was initialized before the loop and bounded at the end via `min(pasos + 1, MAX_DEPTH)`.
+- **Root cause:** Ambiguity between per-item iteration control and stage-depth bounding (`1..3`) for `costo_pasos`.
+- **Applied improvement:** Removed the inactive loop break and documented that `MAX_DEPTH` bounds evaluation stage depth and `costo_pasos`, while `hallazgos_acotados` bounds reported critical findings.
+- **Verified result:** Confirmed in `tests/test_n3n.py` (`30` tests passing on `2026-12-11`).
+
+---
+
+## Entry #05 - Log Handler Flush and Server Thread Join in Query-String Test
+- **Reference (commit / date):** `c4f26be` / `2026-12-11`
+- **Context:** `test_log_excludes_query_string_in_path` in `tests/test_n3n.py`.
+- **Issue / deviation detected:** Potential timing race when reading `stream.getvalue()` right after `srv.shutdown()` before worker thread completion or stream flush.
+- **Root cause:** Missing explicit `t.join(timeout=2)` after `srv.shutdown()` and missing `handler.flush()` prior to removing the handler.
+- **Applied improvement:** Added `t.join(timeout=2)` and `handler.flush()` in `test_log_excludes_query_string_in_path`.
+- **Verified result:** Passed cleanly (`ok`) in `tests/test_n3n.py` on `2026-12-11`.
+
+---
+
+## Entry #06 - Windows Loopback Socket Abort Handling for Oversized `413` Payloads
+- **Reference (commit / date):** `1bc951f` / `2026-12-11`
+- **Context:** `test_413_payload_too_large` in `tests/test_n3n.py` running on Windows loopback (`127.0.0.1`).
+- **Issue / deviation detected:** Intermittently raised `ConnectionAbortedError` (`[WinError 10053]`) during `resp.read()` when sending an oversized payload (`> 1 MiB`) over local sockets.
+- **Root cause:** Transport-level connection abort on Windows loopback when rejecting oversized payloads rather than a validation logic defect.
+- **Applied improvement:** Handled `(ConnectionAbortedError, ConnectionResetError)` in `test_413_payload_too_large` while verifying `len(oversized) > app.MAX_REQUEST_BYTES` and retaining strict `413` / `PAYLOAD_TOO_LARGE` assertions when a full response is received.
+- **Verified result:** All `30` tests passed (`OK` in `3.313s`) on `2026-12-11`.
+
 ---
 [<- Back to README](../README.md) | [Previous: Explanatory Guide](./GUIA_EXPLICATIVA.md) | [Next: Tests and Measurements ->](./PRUEBAS_Y_MEDICIONES.md)
