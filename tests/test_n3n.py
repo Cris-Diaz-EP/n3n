@@ -97,7 +97,7 @@ class TestInputValidation(unittest.TestCase):
 class TestEngineRegression(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.criterios_path = Path(self.tmp.name) / "criterios.md"
+        self.criterios_path = Path(self.tmp.name) / "criteria.md"
         self.criterios_path.write_text("# Criteria\nMAX_DEPTH = 3\n", encoding="utf-8")
 
     def tearDown(self):

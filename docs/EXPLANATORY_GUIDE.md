@@ -3,18 +3,18 @@
 # Explanatory Guide: `n3n`
 
 ## 1. Purpose and Scope
-`n3n` is a deterministic evaluation engine with a local web UI and lightweight HTTP API, built on the Python standard library (`3.10+`) for local execution (`127.0.0.1`, default port `8765`). It evaluates structured payloads against `criterios.md` through `runner.py` under `fail-closed` validation and Human-in-the-Loop (`HITL`) oversight.
+`n3n` is a deterministic evaluation engine with a local web UI and lightweight HTTP API, built on the Python standard library (`3.10+`) for local execution (`127.0.0.1`, default port `8765`). It evaluates structured payloads against `criteria.md` through `runner.py` under `fail-closed` validation and Human-in-the-Loop (`HITL`) oversight.
 
 ## 2. Core Components
 - `app.py` (`v1.1`): Local HTTP server, web UI, input validation, and operational logging.
 - `runner.py`: Deterministic evaluation engine (`MAX_DEPTH = 3`).
-- `criterios.md`: Evaluation criteria, weights, and thresholds.
+- `criteria.md`: Evaluation criteria, weights, and thresholds.
 - `tests/test_n3n.py`: `unittest` verification suite (`30` unit tests).
 
 ## 3. Endpoints and Operating Rules
 - `GET /health`: Service health check with no side effects.
 - `GET /` and `GET /index.html`: Serves the local `n3n` web interface.
-- `POST /evaluar`: Evaluates a structured input against `criterios.md` via `runner.py`.
+- `POST /evaluar`: Evaluates a structured input against `criteria.md` via `runner.py`.
   - Requires `Content-Type: application/json`.
   - Maximum payload size: `1 MiB` (`1,048,576` bytes).
   - `fail-closed` validation: Rejects unrecognized keys, invalid types, or invalid structures before running the evaluator, returning `{"error": {"code": "ERROR_CODE", "message": "Error description."}}`.

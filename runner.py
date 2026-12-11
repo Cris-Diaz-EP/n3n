@@ -142,7 +142,7 @@ def ejecutar_auditoria(caso: dict[str, Any], ruta_criterios: Path) -> dict[str, 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Minimal deterministic evaluator n3n (MAX_DEPTH = 3)")
     parser.add_argument("--caso", type=Path, required=True, help="Path to input JSON")
-    parser.add_argument("--criterios", type=Path, default=Path("criterios.md"))
+    parser.add_argument("--criterios", type=Path, default=Path("criteria.md"))
     parser.add_argument("--salida", type=Path, default=None, help="Optional path to save report.json")
     args = parser.parse_args()
 

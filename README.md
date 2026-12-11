@@ -1,11 +1,13 @@
 # n3n
 
+🌐 *Languages:* [English](README.md) | [Español](README.es.md) | [简体中文](README.zh-CN.md)
+
 Deterministic evaluation engine with a local web UI and lightweight HTTP API, featuring `fail-closed` input validation, safe operational logging, and Human-in-the-Loop (`HITL`) oversight for ambiguous cases.
 
 > **Repository documentation (in order):**
-> 1. [Explanatory Guide](./docs/GUIA_EXPLICATIVA.md)
-> 2. [Errors and Improvements](./docs/ERRORES_Y_MEJORAS.md)
-> 3. [Tests and Measurements](./docs/PRUEBAS_Y_MEDICIONES.md)
+> 1. [Explanatory Guide](./docs/EXPLANATORY_GUIDE.md)
+> 2. [Errors and Improvements](./docs/ERRORS_AND_IMPROVEMENTS.md)
+> 3. [Tests and Measurements](./docs/TESTS_AND_MEASUREMENTS.md)
 
 ## Requirements
 - Python 3.10 or higher (uses the Python standard library only).
@@ -15,7 +17,7 @@ Deterministic evaluation engine with a local web UI and lightweight HTTP API, fe
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/Cris-Diaz-EP/n3n.git
+   git clone [https://github.com/Cris-Diaz-EP/n3n.git](https://github.com/Cris-Diaz-EP/n3n.git)
    cd n3n
    ```
 
@@ -31,7 +33,7 @@ Deterministic evaluation engine with a local web UI and lightweight HTTP API, fe
 Checks service health without side effects.
 
 ### `POST /evaluar`
-Evaluates a structured payload against `criterios.md` via `runner.py`.
+Evaluates a structured payload against `criteria.md` via `runner.py`.
 - Requires `Content-Type: application/json`.
 - Maximum body size: `1 MiB` (`1,048,576` bytes).
 - `fail-closed` validation: rejects unknown keys, invalid types, or invalid structures in root and requirement items before invoking the evaluator.
@@ -55,12 +57,15 @@ Evaluates a structured payload against `criterios.md` via `runner.py`.
 
 ## Project Structure
 - `README.md`: Executive overview and ordered links to `docs/`.
-- `docs/GUIA_EXPLICATIVA.md`: Usage, architecture, and `HITL` gate guide.
-- `docs/ERRORES_Y_MEJORAS.md`: Issue log, root causes, and applied improvements.
-- `docs/PRUEBAS_Y_MEDICIONES.md`: Unit test execution and recorded measurements.
+- `README.es.md`: Explanatory guide in Spanish.
+- `README.zh-CN.md`: Explanatory guide in Simplified Chinese.
+- `docs/EXPLANATORY_GUIDE.md`: Usage, architecture, and `HITL` gate guide.
+- `docs/ERRORS_AND_IMPROVEMENTS.md`: Issue log, root causes, and applied improvements.
+- `docs/TESTS_AND_MEASUREMENTS.md`: Unit test execution and recorded measurements.
 - `app.py`: Local HTTP server, web UI, input validation, and operational logging (`v1.1`).
 - `runner.py`: Deterministic evaluation engine (`MAX_DEPTH = 3`).
-- `criterios.md`: Evaluation rules and criteria.
+- `criteria.md`: Evaluation rules and criteria.
+- `examples/reporte_ejemplo.json`: Sample evaluation report output.
 - `tests/test_n3n.py`: Unit test suite (`30` tests via `unittest`).
 
 ## Tests

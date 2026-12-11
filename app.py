@@ -9,7 +9,7 @@ from pathlib import Path
 from runner import TIPOS_VALIDOS, ejecutar_auditoria
 
 BASE_DIR = Path(__file__).resolve().parent
-CRITERIOS_PATH = BASE_DIR / "criterios.md"
+CRITERIOS_PATH = BASE_DIR / "criteria.md"
 PORT = int(os.environ.get("N3N_PORT", "8765"))
 HOST = os.environ.get("N3N_HOST", "127.0.0.1")
 MAX_REQUEST_BYTES = 1_048_576
