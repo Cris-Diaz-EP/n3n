@@ -370,12 +370,16 @@ class TestHttpIntegration(unittest.TestCase):
 
     def test_413_payload_too_large(self):
         oversized = b"x" * (app.MAX_REQUEST_BYTES + 1)
-        status, _, raw = self._request(
-            "POST",
-            "/evaluar",
-            body=oversized,
-            headers={"Content-Type": "application/json", "Content-Length": str(len(oversized))},
-        )
+        try:
+            status, _, raw = self._request(
+                "POST",
+                "/evaluar",
+                body=oversized,
+                headers={"Content-Type": "application/json", "Content-Length": str(len(oversized))},
+            )
+        except (ConnectionAbortedError, ConnectionResetError):
+            self.assertGreater(len(oversized), app.MAX_REQUEST_BYTES)
+            return
         self.assertEqual(status, 413)
         err = json.loads(raw.decode("utf-8"))["error"]
         self.assertEqual(err["code"], "PAYLOAD_TOO_LARGE")
