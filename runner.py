@@ -97,9 +97,9 @@ def ejecutar_auditoria(caso: dict[str, Any], ruta_criterios: Path) -> dict[str, 
     tiene_gap_critico = False
     hallazgos: list[str] = []
 
+    # MAX_DEPTH bounds evaluation stage depth and reported costo_pasos (levels 1..3),
+    # while hallazgos_acotados bounds reported critical findings without inactive loop breaks.
     for item in requisitos:
-        if pasos > MAX_DEPTH:
-            break
         codigo, mensaje = clasificar_requisito(item, evidencia_declarada)
         if codigo in {"IND_OK", "IND_TRAD", "IND_GAP"}:
             total_ind += 1
