@@ -17,7 +17,7 @@ Motor de evaluación determinista con interfaz web local y API HTTP ligera, dise
 
 1. Clonar el repositorio:
    ```bash
-   git clone [https://github.com/Cris-Diaz-EP/n3n.git](https://github.com/Cris-Diaz-EP/n3n.git)
+   git clone https://github.com/Cris-Diaz-EP/n3n.git
    cd n3n
    ```
 
@@ -89,3 +89,4 @@ Creado y mantenido por:
 
 ## Licencia
 Distribuido bajo licencia [MIT](LICENSE).
+

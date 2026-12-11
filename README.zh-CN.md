@@ -17,7 +17,7 @@
 
 1. 克隆仓库：
    ```bash
-   git clone [https://github.com/Cris-Diaz-EP/n3n.git](https://github.com/Cris-Diaz-EP/n3n.git)
+   git clone https://github.com/Cris-Diaz-EP/n3n.git
    cd n3n
    ```
 
@@ -89,3 +89,4 @@ python -m unittest discover -s tests -v
 
 ## 许可证
 基于 [MIT 许可证](LICENSE)。
+

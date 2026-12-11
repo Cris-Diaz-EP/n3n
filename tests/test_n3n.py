@@ -1,4 +1,4 @@
-import io
+﻿import io
 import json
 import logging
 import tempfile
@@ -377,7 +377,7 @@ class TestHttpIntegration(unittest.TestCase):
                 body=oversized,
                 headers={"Content-Type": "application/json", "Content-Length": str(len(oversized))},
             )
-        except (ConnectionAbortedError, ConnectionResetError):
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
             self.assertGreater(len(oversized), app.MAX_REQUEST_BYTES)
             return
         self.assertEqual(status, 413)
@@ -524,3 +524,4 @@ class TestSafeLogging(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

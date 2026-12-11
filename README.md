@@ -1,4 +1,4 @@
-# n3n
+﻿# n3n
 
 🌐 *Languages:* [English](README.md) | [Español](README.es.md) | [简体中文](README.zh-CN.md)
 
@@ -17,7 +17,7 @@ Deterministic evaluation engine with a local web UI and lightweight HTTP API, fe
 
 1. Clone the repository:
    ```bash
-   git clone [https://github.com/Cris-Diaz-EP/n3n.git](https://github.com/Cris-Diaz-EP/n3n.git)
+   git clone https://github.com/Cris-Diaz-EP/n3n.git
    cd n3n
    ```
 

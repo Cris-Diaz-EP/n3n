@@ -1,4 +1,4 @@
-[<- Back to README](../README.md) | [Next: Errors and Improvements ->](./ERRORES_Y_MEJORAS.md)
+﻿[<- Back to README](../README.md) | [Next: Errors and Improvements ->](./ERRORS_AND_IMPROVEMENTS.md)
 
 # Explanatory Guide: `n3n`
 
@@ -32,4 +32,5 @@ python app.py
 ```
 
 ---
-[<- Back to README](../README.md) | [Next: Errors and Improvements ->](./ERRORES_Y_MEJORAS.md)
+[<- Back to README](../README.md) | [Next: Errors and Improvements ->](./ERRORS_AND_IMPROVEMENTS.md)
+
