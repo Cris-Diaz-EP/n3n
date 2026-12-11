@@ -2,10 +2,10 @@
   "estado": "REQUIERE_HITL",
   "puntaje_indispensables": "6.8/8",
   "hallazgos_criticos": [
-    "Traduccion pendiente/parcial en Workflow orchestration",
-    "Brecha real en Implementacion de servidor MCP (sin evidencia declarada)",
-    "Brecha real en Bases de datos vectoriales / RAG (sin evidencia declarada)"
+    "Pending or partial translation in Workflow orchestration",
+    "Real gap in MCP server implementation - no declared evidence",
+    "Real gap in Vector databases / RAG - no declared evidence"
   ],
   "costo_pasos": 3,
-  "accion_sugerida": "Ajustar palabras clave verificables o validar brechas antes de avanzar."
+  "accion_sugerida": "Refine verifiable keywords or validate gaps with human review before proceeding."
 }
