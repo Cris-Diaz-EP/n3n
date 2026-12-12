@@ -270,6 +270,46 @@ class TestEngineRegression(unittest.TestCase):
         self.assertNotIn("leaked_value", logs)
 
 
+
+class TestRunnerHardening(unittest.TestCase):
+    def setUp(self):
+        self.criteria_path = Path(__file__).resolve().parent.parent / "criteria.md"
+
+    def test_run_audit_rejects_invalid_structure(self):
+        for bad in (
+            {"evidence": [None], "requirements": []},
+            {"evidence": [], "requirements": "text"},
+            {"evidence": [], "requirements": [], "extra": 1},
+        ):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    runner.run_audit(bad, self.criteria_path)
+
+    def test_no_indispensable_requirements_requires_hitl(self):
+        for requirements in (
+            [],
+            [{"type": "additional", "requirement": "X", "evidence": "a"}],
+        ):
+            with self.subTest(requirements=requirements):
+                res = runner.run_audit({"evidence": ["a"], "requirements": requirements}, self.criteria_path)
+                self.assertEqual(res["status"], "REQUIRES_HITL")
+                self.assertEqual(res["indispensable_score"], "0/0")
+
+    def test_cli_invalid_input_exits_cleanly(self):
+        import subprocess
+        import sys
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "bad.json"
+            bad.write_text('{"evidence": [null], "requirements": []}', encoding="utf-8")
+            proc = subprocess.run(
+                [sys.executable, str(Path(runner.__file__)), "--case", str(bad), "--criteria", str(self.criteria_path)],
+                capture_output=True, text=True,
+            )
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("n3n error", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
+
 class TestHttpIntegration(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -6,7 +6,7 @@ import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from runner import VALID_TYPES, run_audit
+from runner import run_audit, validate_input
 
 BASE_DIR = Path(__file__).resolve().parent
 CRITERIA_PATH = BASE_DIR / "criteria.md"
@@ -23,53 +23,6 @@ if not logger.handlers:
     _handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
     logger.addHandler(_handler)
     logger.setLevel(logging.INFO)
-
-
-def validate_input(case: object) -> str | None:
-    if not isinstance(case, dict):
-        return "JSON root must be an object."
-
-    if "evidence" not in case or "requirements" not in case:
-        return 'JSON must include "evidence" and "requirements" keys.'
-
-    unknown_keys = set(case.keys()) - VALID_ROOT_KEYS
-    if unknown_keys:
-        return "Unrecognized keys in JSON root (rejected by fail-closed policy)."
-
-    evidence_list = case.get("evidence")
-    requirements = case.get("requirements")
-
-    if not isinstance(evidence_list, list) or not all(
-        isinstance(item, str) for item in evidence_list
-    ):
-        return '"evidence" must be a list of strings.'
-
-    if not isinstance(requirements, list):
-        return '"requirements" must be a list.'
-
-    for index, item in enumerate(requirements):
-        if not isinstance(item, dict):
-            return f"Requirement {index + 1} must be an object."
-
-        unknown_req_keys = set(item.keys()) - VALID_REQUIREMENT_KEYS
-        if unknown_req_keys:
-            return f"Requirement {index + 1} contains unrecognized keys (rejected by fail-closed policy)."
-
-        for field in ("type", "requirement", "evidence"):
-            if field in item and not isinstance(item[field], str):
-                return f'Field "{field}" in requirement {index + 1} must be a string.'
-
-        if "tipo" in item:
-            return f'Requirement {index + 1} uses legacy key "tipo".'
-
-        if "type" in item and item["type"].lower().strip() not in VALID_TYPES:
-            return f'Field "type" in requirement {index + 1} must be one of: indispensable, additional, noise.'
-
-        for field in ("via_translation", "highlight_noise"):
-            if field in item and not isinstance(item[field], bool):
-                return f'Field "{field}" in requirement {index + 1} must be a boolean.'
-
-    return None
 
 
 HTML_PAGE = """<!doctype html>
@@ -274,40 +227,39 @@ HTML_PAGE = """<!doctype html>
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "n3n/1.1"
+    timeout = 10
 
-    def _respond_json(self, status: int, data: dict) -> None:
-        body = json.dumps(data, indent=2, ensure_ascii=False).encode("utf-8")
+    def _begin(self) -> None:
+        self._path = urlsplit(self.path).path or "/"
+        self._start = time.perf_counter()
+        self._request_id = uuid.uuid4().hex[:12]
+        self._logged = False
+
+    def _log_once(self, status: int, exception_type: str | None = None) -> None:
+        if self._logged:
+            return
+        self._logged = True
+        self._log_operation(self._request_id, self._path, status, self._start, exception_type)
+
+    def _send(self, status: int, content_type: str, body: bytes,
+              exception_type: str | None = None) -> None:
+        self._log_once(status, exception_type)
         self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
+        if status >= 400:
+            self.send_header("Connection", "close")
+            self.close_connection = True
         self.end_headers()
         self.wfile.write(body)
 
-    def _respond_error(self, status: int, code: str, message: str) -> None:
-        self._respond_json(status, {"error": {"code": code, "message": message}})
+    def _respond_json(self, status: int, data: dict, exception_type: str | None = None) -> None:
+        body = json.dumps(data, indent=2, ensure_ascii=False).encode("utf-8")
+        self._send(status, "application/json; charset=utf-8", body, exception_type)
 
-    def do_GET(self):
-        path = urlsplit(self.path).path or "/"
-        start = time.perf_counter()
-        request_id = uuid.uuid4().hex[:12]
-        try:
-            if path in ("/", "/index.html"):
-                body = HTML_PAGE.encode("utf-8")
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-                self._log_operation(request_id, path, 200, start)
-            elif path == "/health":
-                self._respond_json(200, {"status": "ok", "service": "n3n"})
-                self._log_operation(request_id, path, 200, start)
-            else:
-                self._respond_error(404, "NOT_FOUND", "Route not found.")
-                self._log_operation(request_id, path, 404, start)
-        except Exception as exc:
-            self._respond_error(500, "INTERNAL_ERROR", "Could not complete request due to an internal error.")
-            self._log_operation(request_id, path, 500, start, exception_type=type(exc).__name__)
+    def _respond_error(self, status: int, code: str, message: str,
+                       exception_type: str | None = None) -> None:
+        self._respond_json(status, {"error": {"code": code, "message": message}}, exception_type)
 
     def _log_operation(self, request_id: str, path: str, status: int, start: float,
                        exception_type: str | None = None) -> None:
@@ -389,6 +341,80 @@ class Handler(BaseHTTPRequestHandler):
 
         self._respond_json(200, report)
         self._log_operation(request_id, path, 200, start)
+
+    def do_GET(self):
+        self._begin()
+        try:
+            if self._path in ("/", "/index.html"):
+                self._send(200, "text/html; charset=utf-8", HTML_PAGE.encode("utf-8"))
+            elif self._path == "/health":
+                self._respond_json(200, {"status": "ok", "service": "n3n"})
+            else:
+                self._respond_error(404, "NOT_FOUND", "Route not found.")
+        except Exception as exc:
+            if not self._logged:
+                self._respond_error(500, "INTERNAL_ERROR",
+                                    "Could not complete request due to an internal error.",
+                                    exception_type=type(exc).__name__)
+
+    def do_POST(self):
+        self._begin()
+        try:
+            self._do_post_evaluate()
+        except Exception as exc:
+            if not self._logged:
+                self._respond_error(500, "INTERNAL_ERROR",
+                                    "Could not complete evaluation due to an internal error.",
+                                    exception_type=type(exc).__name__)
+
+    def _do_post_evaluate(self) -> None:
+        if self._path != "/evaluate":
+            self._respond_error(404, "NOT_FOUND", "Route not found.")
+            return
+
+        if self.headers.get_content_type() != "application/json":
+            self._respond_error(415, "UNSUPPORTED_MEDIA_TYPE", "Content-Type must be application/json.")
+            return
+
+        raw_length = self.headers.get("Content-Length")
+        if raw_length is None:
+            self._respond_error(411, "LENGTH_REQUIRED", "Request must specify Content-Length.")
+            return
+
+        try:
+            length = int(raw_length)
+        except (TypeError, ValueError):
+            self._respond_error(400, "BAD_REQUEST", "Invalid Content-Length value.")
+            return
+
+        if length < 0:
+            self._respond_error(400, "BAD_REQUEST", "Invalid Content-Length value.")
+            return
+        if length > MAX_REQUEST_BYTES:
+            self._respond_error(413, "PAYLOAD_TOO_LARGE", "Request body exceeds maximum size (1 MiB).")
+            return
+
+        try:
+            raw = self.rfile.read(length).decode("utf-8-sig")
+            case_data = json.loads(raw)
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self._respond_error(400, "BAD_REQUEST", "Request body must be valid UTF-8 JSON.")
+            return
+
+        input_error = validate_input(case_data)
+        if input_error:
+            self._respond_error(422, "UNPROCESSABLE_ENTITY", input_error)
+            return
+
+        try:
+            report = run_audit(case_data, CRITERIA_PATH)
+        except Exception as exc:
+            self._respond_error(500, "INTERNAL_ERROR",
+                                "Could not complete evaluation due to an internal error.",
+                                exception_type=type(exc).__name__)
+            return
+
+        self._respond_json(200, report)
 
     def log_message(self, format, *args):
         return

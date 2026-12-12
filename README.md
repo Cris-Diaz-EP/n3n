@@ -32,7 +32,7 @@ Deterministic evaluation engine with a local web UI and lightweight HTTP API, fe
 ### `GET /health`
 Checks service health without side effects.
 
-### `POST /evaluar`
+### `POST /evaluate`
 Evaluates a structured payload against `criteria.md` via `runner.py`.
 - Requires `Content-Type: application/json`.
 - Maximum body size: `1 MiB` (`1,048,576` bytes).
@@ -45,7 +45,7 @@ Evaluates a structured payload against `criteria.md` via `runner.py`.
 ## Human-in-the-Loop (`HITL`) Oversight
 
 1. **`fail-closed` validation:** Invalid JSON, oversized payloads, malformed structures, or invalid types are rejected before invoking `runner.py`.
-2. **`HITL` gate:** Partial translations, verifiable gaps, or insufficient coverage can return `REQUIERE_HITL` instead of automatic approval.
+2. **`HITL` gate:** Partial translations, verifiable gaps, or insufficient coverage can return `REQUIRES_HITL` instead of automatic approval.
 3. **Responsible decision:** The engine produces a deterministic verdict and suggested action, while final approval, document verification, and operational decisions remain with the human reviewer.
 
 ## Transparency, Governance & AI Footprint
@@ -72,6 +72,10 @@ Evaluates a structured payload against `criteria.md` via `runner.py`.
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+
+## About `criteria.md`
+`criteria.md` documents the evaluation rules (weights, thresholds, verdicts). The values are implemented in `runner.py`; editing `criteria.md` alone does not change results (the engine only checks that it declares `MAX_DEPTH = 3`).
 
 ## Scope and Security
 Designed for local use and testing (`127.0.0.1`). Before exposing over a network or in production, add authentication, HTTPS, rate limiting, and prior human authorization.

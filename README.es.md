@@ -32,7 +32,7 @@ Motor de evaluación determinista con interfaz web local y API HTTP ligera, dise
 ### `GET /health`
 Verifica el estado del servicio sin efectos secundarios.
 
-### `POST /evaluar`
+### `POST /evaluate`
 Evalúa un *payload* estructurado frente a `criteria.md` mediante `runner.py`.
 - Requiere `Content-Type: application/json`.
 - Tamaño máximo del cuerpo: `1 MiB` (`1,048,576` bytes).
@@ -45,7 +45,7 @@ Evalúa un *payload* estructurado frente a `criteria.md` mediante `runner.py`.
 ## Supervisión *Human-in-the-Loop* (`HITL`)
 
 1. **Validación *fail-closed*:** JSON inválido, *payloads* que exceden el límite, estructuras malformadas o tipos incorrectos se rechazan antes de invocar `runner.py`.
-2. **Compuerta `HITL`:** Traducciones parciales, brechas verificables o cobertura insuficiente pueden devolver `REQUIERE_HITL` en lugar de una aprobación automática.
+2. **Compuerta `HITL`:** Traducciones parciales, brechas verificables o cobertura insuficiente pueden devolver `REQUIRES_HITL` en lugar de una aprobación automática.
 3. **Decisión responsable:** El motor entrega un veredicto determinista y una acción sugerida, mientras que la aprobación final, verificación documental y decisiones operativas corresponden a la persona revisora.
 
 ## Transparencia, gobernanza y huella de IA
@@ -72,6 +72,10 @@ Evalúa un *payload* estructurado frente a `criteria.md` mediante `runner.py`.
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+
+## Sobre `criteria.md`
+`criteria.md` documenta las reglas de evaluaci?n (pesos, umbrales, veredictos). Los valores est?n implementados en `runner.py`; editar solo `criteria.md` no cambia los resultados (el motor ?nicamente verifica que declare `MAX_DEPTH = 3`).
 
 ## Alcance y seguridad
 Diseñado para uso y pruebas locales (`127.0.0.1`). Antes de exponerlo en red o en producción, incorpora autenticación, HTTPS, limitación de tasa y autorización humana previa.

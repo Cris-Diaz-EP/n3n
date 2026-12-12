@@ -1,11 +1,1 @@
-{
-  "state": "REQUIRES_HITL",
-  "score_indispensable": "6.8/8",
-  "critical_findings": [
-    "Pending or partial translation in Workflow orchestration",
-    "Real gap in MCP server implementation - no declared evidence",
-    "Real gap in Vector databases / RAG - no declared evidence"
-  ],
-  "cost_steps": 3,
-  "suggested_action": "Refine verifiable keywords or validate gaps with human review before proceeding."
-}
+{"status": "REQUIRES_HITL", "indispensable_score": "6.8/8", "critical_findings": ["Pending or partial translation in Workflow orchestration", "Real gap in MCP server implementation - no declared evidence", "Real gap in Vector databases / RAG - no declared evidence"], "step_cost": 3, "suggested_action": "Refine verifiable keywords or validate gaps with human review before proceeding."}

@@ -8,10 +8,10 @@ Log of issues, diagnostics, and improvements applied in `n3n` under `fail-closed
 
 ## Entry #01 - Safe Rejection of Invalid or Out-of-Schema Inputs (`fail-closed`)
 - **Reference (commit / date):** `db085f6` / `2026-12-11`
-- **Context:** `POST /evaluation` endpoint and pre-evaluation validation in `app.py`.
+- **Context:** `POST /evaluate` endpoint and pre-evaluation validation in `app.py`.
 - **Issue / deviation detected:** Risk that invalid JSON, payloads larger than `1 MiB`, wrong `Content-Type`, unknown keys, invalid structures, or unvalidated `tipo` values could reach evaluation or produce inconsistent responses.
 - **Root cause:** Need to enforce strict boundary validation and uniform error formatting before calling `runner.py`.
-- **Applied improvement:** Added `fail-closed` validation in `app.py` rejecting invalid payloads prior to engine execution and returning `{"error": {"code": "ERROR_CODE", "message": "Error description."}}`, plus closed `guy` validation (`indispensable`, `additional`, `noise`).
+- **Applied improvement:** Added `fail-closed` validation in `app.py` rejecting invalid payloads prior to engine execution and returning `{"error": {"code": "ERROR_CODE", "message": "Error description."}}`, plus closed `type` validation (`indispensable`, `additional`, `noise`).
 - **Verified result:** Covered in `tests/test_n3n.py` (`30` tests passing, verified on `2026-12-11`).
 
 ---
@@ -38,8 +38,8 @@ Log of issues, diagnostics, and improvements applied in `n3n` under `fail-closed
 - **Reference (commit / date):** `730230a` / `2026-12-11`
 - **Context:** Evaluation loop and step depth reporting in `runner.py`.
 - **Issue / deviation detected:** An unused `if steps > MAX_DEPTH: break` check inside `for item in requirements:` could look like an active item-count cutoff while `steps` was initialized before the loop and bounded at the end via `min(steps + 1, MAX_DEPTH)`.
-- **Root cause:** Ambiguity between per-item iteration control and stage-depth bounding (`1..3`) for `cost_steps`.
-- **Applied improvement:** Removed the inactive loop break and documented that `MAX_DEPTH` bounds evaluation stage depth and `cost_steps`, while `limited_findings` bounds reported critical findings.
+- **Root cause:** Ambiguity between per-item iteration control and stage-depth bounding (`1..3`) for `step_cost`.
+- **Applied improvement:** Removed the inactive loop break and documented that `MAX_DEPTH` bounds evaluation stage depth and `step_cost`, while `critical_findings` bounds reported critical findings.
 - **Verified result:** Confirmed in `tests/test_n3n.py` (`30` tests passing on `2026-12-11`).
 
 ---
@@ -64,11 +64,11 @@ Log of issues, diagnostics, and improvements applied in `n3n` under `fail-closed
 
 ## Entry #07 - Strict UTF-8 Without BOM Enforcement in CLI (`runner.py`)
 - **Reference (commit / date):** `414b852` / `2026-12-11`
-- **Context:** CLI case input parsing (`runner.py --caso ...`) on Windows PowerShell 5.1.
+- **Context:** CLI case input parsing (`runner.py --case ...`) on Windows PowerShell 5.1.
 - **Issue / deviation detected:** Files written with `Set-Content -Encoding UTF8` in Windows PowerShell 5.1 include a leading UTF-8 BOM (`0xEF 0xBB 0xBF`), which triggers `json.decoder.JSONDecodeError: Unexpected UTF-8 BOM` when `runner.py` reads the file with strict `encoding="utf-8"`.
 - **Root cause:** `runner.py` enforces standard BOM-free UTF-8 (`encoding="utf-8"`) rather than `utf-8-sig`, rejecting non-standard byte prefixes instead of silently normalizing input files.
 - **Applied improvement:** Documented the operational requirement to supply BOM-free UTF-8 JSON inputs on Windows (`[System.Text.UTF8Encoding]::new($false)` in PowerShell 5.1 or standard UTF-8 editors) rather than weakening strict input decoding.
-- **Verified result:** Confirmed via CLI smoke checks (`APPROVED` on `1/1` and `NOISE_FAULT` on `0/1`, `cost_steps: 3`) and `30` passing unit tests (`OK`) on `2026-12-11`.
+- **Verified result:** Confirmed via CLI smoke checks (`APPROVED` on `1/1` and `NOISE_FAIL` on `0/1`, `step_cost: 3`) and `30` passing unit tests (`OK`) on `2026-12-11`.
 
 ---
-[<- Back to README](../README.md) | [Previous: Explanatory Guide](./EXPLANATORY_GUIDE.md) | [Next: Tests and Measurements ->](./TEST_AND_MEASUREMENTS.md)
+[<- Back to README](../README.md) | [Previous: Explanatory Guide](./EXPLANATORY_GUIDE.md) | [Next: Tests and Measurements ->](./TESTS_AND_MEASUREMENTS.md)

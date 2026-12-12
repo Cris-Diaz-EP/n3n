@@ -1,5 +1,6 @@
 import argparse
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -41,6 +42,55 @@ def normalize(text: str) -> str:
     return " ".join(text.lower().strip().split())
 
 
+VALID_ROOT_KEYS = {"evidence", "requirements"}
+VALID_REQUIREMENT_KEYS = {"type", "requirement", "evidence", "via_translation", "highlight_noise"}
+
+
+def validate_input(case: object) -> str | None:
+    """Fail-closed structural validation. Returns an error message or None if valid."""
+    if not isinstance(case, dict):
+        return "JSON root must be an object."
+
+    if "evidence" not in case or "requirements" not in case:
+        return 'JSON must include "evidence" and "requirements" keys.'
+
+    unknown_keys = set(case.keys()) - VALID_ROOT_KEYS
+    if unknown_keys:
+        return "Unrecognized keys in JSON root (rejected by fail-closed policy)."
+
+    evidence_list = case.get("evidence")
+    requirements = case.get("requirements")
+
+    if not isinstance(evidence_list, list) or not all(
+        isinstance(item, str) for item in evidence_list
+    ):
+        return '"evidence" must be a list of strings.'
+
+    if not isinstance(requirements, list):
+        return '"requirements" must be a list.'
+
+    for index, item in enumerate(requirements):
+        if not isinstance(item, dict):
+            return f"Requirement {index + 1} must be an object."
+
+        unknown_req_keys = set(item.keys()) - VALID_REQUIREMENT_KEYS
+        if unknown_req_keys:
+            return f"Requirement {index + 1} contains unrecognized keys (rejected by fail-closed policy)."
+
+        for field in ("type", "requirement", "evidence"):
+            if field in item and not isinstance(item[field], str):
+                return f'Field "{field}" in requirement {index + 1} must be a string.'
+
+        if "type" in item and item["type"].lower().strip() not in VALID_TYPES:
+            return f'Field "type" in requirement {index + 1} must be one of: indispensable, additional, noise.'
+
+        for field in ("via_translation", "highlight_noise"):
+            if field in item and not isinstance(item[field], bool):
+                return f'Field "{field}" in requirement {index + 1} must be a boolean.'
+
+    return None
+
+
 def validate_criteria(criteria_path: Path) -> str:
     if not criteria_path.exists():
         raise FileNotFoundError(f"Criteria file not found: {criteria_path}")
@@ -76,6 +126,9 @@ def classify_requirement(item: dict[str, Any], evidence_set: set[str]) -> tuple[
 
 
 def run_audit(case: dict[str, Any], criteria_path: Path) -> dict[str, Any]:
+    input_error = validate_input(case)
+    if input_error:
+        raise ValueError(input_error)
     validate_criteria(criteria_path)
 
     steps = 1
@@ -108,7 +161,10 @@ def run_audit(case: dict[str, Any], criteria_path: Path) -> dict[str, Any]:
     percentage = (indispensable_score / total_indispensable * 100.0) if total_indispensable > 0 else 0.0
     bounded_findings = findings[:3]
 
-    if percentage < 50.0:
+    if total_indispensable == 0:
+        status = "REQUIRES_HITL"
+        action = "No indispensable requirements to score; a human must review the case before proceeding."
+    elif percentage < 50.0:
         status = "NOISE_FAIL"
         action = "Discard or revise the case because verified indispensable evidence is below the 50% threshold."
     elif percentage >= 75.0 and not has_critical_gap and not has_translation:
@@ -136,8 +192,12 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=None, help="Optional path to save report.json")
     args = parser.parse_args()
 
-    case_data = json.loads(args.case.read_text(encoding="utf-8"))
-    report = run_audit(case_data, args.criteria)
+    try:
+        case_data = json.loads(args.case.read_text(encoding="utf-8"))
+        report = run_audit(case_data, args.criteria)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+        print(f"n3n error: {type(exc).__name__}: {exc}", file=sys.stderr)
+        sys.exit(2)
     output_json = json.dumps(report, indent=2, ensure_ascii=False)
 
     if args.output:

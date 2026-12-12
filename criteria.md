@@ -13,7 +13,7 @@
 ## 3. Verdicts and Thresholds
 - `NOISE_FAIL`: Indispensable score percentage is below `50.0%`.
 - `APPROVED`: Score percentage `>= 75.0%` with zero `IND_GAP` and zero `IND_TRAD`.
-- `REQUIRES_HITL`: Intermediate or conditional cases requiring human validation.
+- `REQUIRES_HITL`: Intermediate or conditional cases requiring human validation, including cases with no indispensable requirements (`0/0`, score undefined).
 
 ## 4. Output Schema
 - `status`, `indispensable_score`, `critical_findings` (max `3`), `step_cost` (`<= 3`), `suggested_action`.

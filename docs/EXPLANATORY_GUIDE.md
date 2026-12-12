@@ -9,19 +9,19 @@
 - `app.py` (`v1.1`): Local HTTP server, web UI, input validation, and operational logging.
 - `runner.py`: Deterministic evaluation engine (`MAX_DEPTH = 3`).
 - `criteria.md`: Evaluation criteria, weights, and thresholds.
-- `tests/test_n3n.py`: `unittest` verification suite (`30` unit tests).
+- `tests/test_n3n.py`: `unittest` verification suite (`33` unit tests).
 
 ## 3. Endpoints and Operating Rules
 - `GET /health`: Service health check with no side effects.
 - `GET /` and `GET /index.html`: Serves the local `n3n` web interface.
-- `POST /evaluar`: Evaluates a structured input against `criteria.md` via `runner.py`.
+- `POST /evaluate`: Evaluates a structured input against `criteria.md` via `runner.py`.
   - Requires `Content-Type: application/json`.
   - Maximum payload size: `1 MiB` (`1,048,576` bytes).
   - `fail-closed` validation: Rejects unrecognized keys, invalid types, or invalid structures before running the evaluator, returning `{"error": {"code": "ERROR_CODE", "message": "Error description."}}`.
 
 ## 4. `HITL` Gate and Responsible Decision
 1. **`fail-closed` validation:** Invalid JSON, oversized bodies, malformed structures, or invalid types are blocked prior to evaluation.
-2. **`HITL` gate:** Partial translations, verifiable gaps, or insufficient coverage trigger `REQUIERE_HITL` instead of automatic approval.
+2. **`HITL` gate:** Partial translations, verifiable gaps, or insufficient coverage trigger `REQUIRES_HITL` instead of automatic approval.
 3. **Responsible decision:** Final approval, document verification, and operational decisions always rest with the human reviewer.
 
 ## 5. Local Usage Example
