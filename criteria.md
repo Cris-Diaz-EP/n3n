@@ -1,19 +1,19 @@
 # n3n Deterministic Evaluation Criteria
 
 ## 1. Execution Bound and Gate Principles
-- `MAX_DEPTH = 3`: Three bounded stages (criteria validation, classification/metrics, and final verdict), bounding `costo_pasos`.
+- `MAX_DEPTH = 3`: Three bounded stages (criteria validation, classification/metrics, and final verdict), bounding `step_cost`.
 - **Fail-closed:** Malformed inputs, oversized payloads, unknown keys, or invalid types are rejected before evaluation.
-- **HITL:** Ambiguous evidence, partial translations, or capability gaps route to `REQUIERE_HITL`; final decisions remain human.
+- **HITL:** Ambiguous evidence, partial translations, or capability gaps route to `REQUIRES_HITL`; final decisions remain human.
 
 ## 2. Requirement Types and Weights
 - `indispensable` (default): `IND_OK` (`1.0`), `IND_TRAD` (`0.8`), `IND_GAP` (`0.0`).
-- `adicional`: `ADD_OK` (`0.2`), `ADD_GAP` (`0.0`).
-- `ruido`: `NOISE` (`0.0`) for non-technical noise or unverified terms.
+- `additional`: `ADD_OK` (`0.2`), `ADD_GAP` (`0.0`).
+- `noise`: `NOISE` (`0.0`) for non-technical noise or unverified terms.
 
 ## 3. Verdicts and Thresholds
-- `FALLO_RUIDO`: Indispensable score percentage is below `50.0%`.
-- `APROBADO`: Score percentage `>= 75.0%` with zero `IND_GAP` and zero `IND_TRAD`.
-- `REQUIERE_HITL`: Intermediate or conditional cases requiring human validation.
+- `NOISE_FAIL`: Indispensable score percentage is below `50.0%`.
+- `APPROVED`: Score percentage `>= 75.0%` with zero `IND_GAP` and zero `IND_TRAD`.
+- `REQUIRES_HITL`: Intermediate or conditional cases requiring human validation.
 
 ## 4. Output Schema
-- `estado`, `puntaje_indispensables`, `hallazgos_criticos` (max `3`), `costo_pasos` (`<= 3`), `accion_sugerida`.
+- `status`, `indispensable_score`, `critical_findings` (max `3`), `step_cost` (`<= 3`), `suggested_action`.

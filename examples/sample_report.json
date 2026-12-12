@@ -1,11 +1,11 @@
 {
-  "estado": "REQUIERE_HITL",
-  "puntaje_indispensables": "6.8/8",
-  "hallazgos_criticos": [
+  "state": "REQUIRES_HITL",
+  "score_indispensable": "6.8/8",
+  "critical_findings": [
     "Pending or partial translation in Workflow orchestration",
     "Real gap in MCP server implementation - no declared evidence",
     "Real gap in Vector databases / RAG - no declared evidence"
   ],
-  "costo_pasos": 3,
-  "accion_sugerida": "Refine verifiable keywords or validate gaps with human review before proceeding."
+  "cost_steps": 3,
+  "suggested_action": "Refine verifiable keywords or validate gaps with human review before proceeding."
 }

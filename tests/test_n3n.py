@@ -1,4 +1,4 @@
-﻿import io
+import io
 import json
 import logging
 import tempfile
@@ -8,6 +8,7 @@ import unittest
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest import case
 from unittest.mock import patch
 
 import app
@@ -17,185 +18,185 @@ import runner
 class TestInputValidation(unittest.TestCase):
     def test_valid_payload_accepted(self):
         payload = {
-            "evidencias": ["deterministic audit with MAX_DEPTH=3 cutoff"],
-            "requisitos": [
+            "evidence": ["deterministic audit with MAX_DEPTH=3 cutoff"],
+            "requirements": [
                 {
-                    "tipo": "indispensable",
-                    "requisito": "Deterministic audit with MAX_DEPTH=3 cutoff",
-                    "evidencia": "deterministic audit with MAX_DEPTH=3 cutoff",
-                    "via_traduccion": False,
-                    "resaltar_ruido": False,
+                    "type": "indispensable",
+                    "requirement": "Deterministic audit with MAX_DEPTH=3 cutoff",
+                    "evidence": "deterministic audit with MAX_DEPTH=3 cutoff",
+                    "via_translation": False,
+                    "highlight_noise": False,
                 }
             ],
         }
-        self.assertIsNone(app.validar_entrada(payload))
+        self.assertIsNone(app.validate_input(payload))
 
     def test_empty_lists_accepted(self):
-        payload = {"evidencias": [], "requisitos": []}
-        self.assertIsNone(app.validar_entrada(payload))
+        payload = {"evidence": [], "requirements": []}
+        self.assertIsNone(app.validate_input(payload))
 
     def test_root_not_object(self):
         for bad in ([], "string", 123, None, True):
             with self.subTest(bad=bad):
-                err = app.validar_entrada(bad)
+                err = app.validate_input(bad)
                 self.assertIsNotNone(err)
 
     def test_missing_required_keys(self):
-        for bad in ({}, {"evidencias": []}, {"requisitos": []}):
+        for bad in ({}, {"evidence": []}, {"requirements": []}):
             with self.subTest(bad=bad):
-                err = app.validar_entrada(bad)
+                err = app.validate_input(bad)
                 self.assertIsNotNone(err)
 
     def test_unknown_root_keys_rejected(self):
-        payload = {"evidencias": [], "requisitos": [], "extra_root": 1}
-        err = app.validar_entrada(payload)
+        payload = {"evidence": [], "requirements": [], "extra_root": 1}
+        err = app.validate_input(payload)
         self.assertIsNotNone(err)
         self.assertIn("fail-closed", err.lower())
 
-    def test_evidencias_not_list_of_str(self):
+    def test_evidence_not_list_of_str(self):
         for bad in ("not-a-list", 123, ["ok", 456], [None]):
             with self.subTest(bad=bad):
-                err = app.validar_entrada({"evidencias": bad, "requisitos": []})
+                err = app.validate_input({"evidence": bad, "requirements": []})
                 self.assertIsNotNone(err)
 
-    def test_requisitos_not_list(self):
+    def test_requirements_not_list(self):
         for bad in ("not-a-list", {}, 123, None):
             with self.subTest(bad=bad):
-                err = app.validar_entrada({"evidencias": [], "requisitos": bad})
+                err = app.validate_input({"evidence": [], "requirements": bad})
                 self.assertIsNotNone(err)
 
     def test_requirement_not_dict(self):
         for bad in (["item"], [123], [None]):
             with self.subTest(bad=bad):
-                err = app.validar_entrada({"evidencias": [], "requisitos": bad})
+                err = app.validate_input({"evidence": [], "requirements": bad})
                 self.assertIsNotNone(err)
 
     def test_unknown_requirement_keys_rejected(self):
         payload = {
-            "evidencias": [],
-            "requisitos": [{"requisito": "X", "unknown_field": True}],
+            "evidence": [],
+            "requirements": [{"requirement": "X", "unknown_field": True}],
         }
-        err = app.validar_entrada(payload)
+        err = app.validate_input(payload)
         self.assertIsNotNone(err)
         self.assertIn("fail-closed", err.lower())
 
     def test_fields_with_wrong_type(self):
         cases = [
-            {"requisito": 123},
-            {"tipo": 99},
-            {"tipo": "invalid_type"},
-            {"evidencia": ["not-str"]},
-            {"via_traduccion": "true"},
-            {"resaltar_ruido": 1},
+            {"requirement": 123},
+            {"type": 99},
+            {"type": "invalid_type"},
+            {"evidence": ["not-str"]},
+            {"via_translation": "true"},
+            {"highlight_noise": 1},
         ]
         for req in cases:
             with self.subTest(req=req):
-                err = app.validar_entrada({"evidencias": [], "requisitos": [req]})
+                err = app.validate_input({"evidence": [], "requirements": [req]})
                 self.assertIsNotNone(err)
 
 
 class TestEngineRegression(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.criterios_path = Path(self.tmp.name) / "criteria.md"
-        self.criterios_path.write_text("# Criteria\nMAX_DEPTH = 3\n", encoding="utf-8")
+        self.criteria_path = Path(self.tmp.name) / "criteria.md"
+        self.criteria_path.write_text("# Criteria\nMAX_DEPTH = 3\n", encoding="utf-8")
 
     def tearDown(self):
         self.tmp.cleanup()
 
     def test_case_3_of_3_approved(self):
-        caso = {
-            "evidencias": [
+        case = {
+            "evidence": [
                 "deterministic audit with MAX_DEPTH=3 cutoff",
                 "strict JSON output schema validation",
                 "fail-closed execution and HITL gates",
             ],
-            "requisitos": [
+            "requirements": [
                 {
-                    "tipo": "indispensable",
-                    "requisito": "Deterministic audit with MAX_DEPTH=3 cutoff",
-                    "evidencia": "deterministic audit with MAX_DEPTH=3 cutoff",
+                    "type": "indispensable",
+                    "requirement": "Deterministic audit with MAX_DEPTH=3 cutoff",
+                    "evidence": "deterministic audit with MAX_DEPTH=3 cutoff",
                 },
                 {
-                    "tipo": "indispensable",
-                    "requisito": "Strict JSON output schema validation",
-                    "evidencia": "strict JSON output schema validation",
+                    "type": "indispensable",
+                    "requirement": "Strict JSON output schema validation",
+                    "evidence": "strict JSON output schema validation",
                 },
                 {
-                    "tipo": "indispensable",
-                    "requisito": "Fail-closed execution and HITL gates",
-                    "evidencia": "fail-closed execution and HITL gates",
+                    "type": "indispensable",
+                    "requirement": "Fail-closed execution and HITL gates",
+                    "evidence": "fail-closed execution and HITL gates",
                 },
             ],
         }
-        res = runner.ejecutar_auditoria(caso, self.criterios_path)
-        self.assertEqual(res["estado"], "APROBADO")
-        self.assertEqual(res["puntaje_indispensables"], "3/3")
-        self.assertEqual(res["hallazgos_criticos"], [])
-        self.assertLessEqual(res["costo_pasos"], runner.MAX_DEPTH)
+        res = runner.run_audit(case, self.criteria_path)
+        self.assertEqual(res["status"], "APPROVED")
+        self.assertEqual(res["indispensable_score"], "3/3")
+        self.assertEqual(res["critical_findings"], [])
+        self.assertLessEqual(res["step_cost"], runner.MAX_DEPTH)
 
     def test_case_2_of_3_requires_hitl(self):
-        caso = {
-            "evidencias": [
+        case = {
+            "evidence": [
                 "deterministic audit with MAX_DEPTH=3 cutoff",
                 "strict JSON output schema validation",
             ],
-            "requisitos": [
+            "requirements": [
                 {
-                    "tipo": "indispensable",
-                    "requisito": "Deterministic audit with MAX_DEPTH=3 cutoff",
-                    "evidencia": "deterministic audit with MAX_DEPTH=3 cutoff",
+                    "type": "indispensable",
+                    "requirement": "Deterministic audit with MAX_DEPTH=3 cutoff",
+                    "evidence": "deterministic audit with MAX_DEPTH=3 cutoff",
                 },
                 {
-                    "tipo": "indispensable",
-                    "requisito": "Strict JSON output schema validation",
-                    "evidencia": "strict JSON output schema validation",
+                    "type": "indispensable",
+                    "requirement": "Strict JSON output schema validation",
+                    "evidence": "strict JSON output schema validation",
                 },
                 {
-                    "tipo": "indispensable",
-                    "requisito": "MCP server implementation",
-                    "evidencia": "",
+                    "type": "indispensable",
+                    "requirement": "MCP server implementation",
+                    "evidence": "",
                 },
             ],
         }
-        res = runner.ejecutar_auditoria(caso, self.criterios_path)
-        self.assertEqual(res["estado"], "REQUIERE_HITL")
-        self.assertEqual(res["puntaje_indispensables"], "2/3")
-        self.assertEqual(len(res["hallazgos_criticos"]), 1)
-        self.assertLessEqual(res["costo_pasos"], runner.MAX_DEPTH)
+        res = runner.run_audit(case, self.criteria_path)
+        self.assertEqual(res["status"], "REQUIRES_HITL")
+        self.assertEqual(res["indispensable_score"], "2/3")
+        self.assertEqual(len(res["critical_findings"]), 1)
+        self.assertLessEqual(res["step_cost"], runner.MAX_DEPTH)
 
     def test_ind_trad_keeps_hitl(self):
-        caso = {
-            "evidencias": ["workflow orchestration"],
-            "requisitos": [
+        case = {
+            "evidence": ["workflow orchestration"],
+            "requirements": [
                 {
-                    "tipo": "indispensable",
-                    "requisito": "Workflow orchestration",
-                    "evidencia": "workflow orchestration",
-                    "via_traduccion": True,
+                    "type": "indispensable",
+                    "requirement": "Workflow orchestration",
+                    "evidence": "workflow orchestration",
+                    "via_translation": True,
                 }
             ],
         }
-        res = runner.ejecutar_auditoria(caso, self.criterios_path)
-        self.assertEqual(res["estado"], "REQUIERE_HITL")
-        self.assertEqual(res["puntaje_indispensables"], "0.8/1")
-        self.assertLessEqual(res["costo_pasos"], runner.MAX_DEPTH)
+        res = runner.run_audit(case, self.criteria_path)
+        self.assertEqual(res["status"], "REQUIRES_HITL")
+        self.assertEqual(res["indispensable_score"], "0.8/1")
+        self.assertLessEqual(res["step_cost"], runner.MAX_DEPTH)
 
     def test_prohibited_equivalence_mcp_without_direct_evidence(self):
-        caso = {
-            "evidencias": ["mcp"],
-            "requisitos": [
+        case = {
+            "evidence": ["mcp"],
+            "requirements": [
                 {
-                    "tipo": "indispensable",
-                    "requisito": "MCP",
-                    "evidencia": "mcp",
+                    "type": "indispensable",
+                    "requirement": "MCP",
+                    "evidence": "mcp",
                 }
             ],
         }
-        res = runner.ejecutar_auditoria(caso, self.criterios_path)
-        self.assertEqual(res["estado"], "FALLO_RUIDO")
-        self.assertEqual(res["puntaje_indispensables"], "0/1")
-        self.assertLessEqual(res["costo_pasos"], runner.MAX_DEPTH)
+        res = runner.run_audit(case, self.criteria_path)
+        self.assertEqual(res["status"], "NOISE_FAIL")
+        self.assertEqual(res["indispensable_score"], "0/1")
+        self.assertLessEqual(res["step_cost"], runner.MAX_DEPTH)
 
     def test_log_excludes_query_string_in_path(self):
         stream = io.StringIO()
@@ -225,7 +226,7 @@ class TestEngineRegression(unittest.TestCase):
             app.logger.setLevel(prev_level)
 
         logs = stream.getvalue()
-        self.assertIn("ruta=/health", logs)
+        self.assertIn("path=/health", logs)
         self.assertNotIn("secret_token", logs)
         self.assertNotIn("xyz123", logs)
 
@@ -242,11 +243,11 @@ class TestEngineRegression(unittest.TestCase):
             t = threading.Thread(target=srv.serve_forever, daemon=True)
             t.start()
             try:
-                body = json.dumps({"evidencias": [], "requisitos": []}).encode("utf-8")
+                body = json.dumps({"evidence": [], "requirements": []}).encode("utf-8")
                 conn = HTTPConnection("127.0.0.1", port, timeout=5)
                 conn.request(
                     "POST",
-                    "/evaluar?api_key=leaked_value",
+                    "/evaluate?api_key=leaked_value",
                     body=body,
                     headers={
                         "Content-Type": "application/json",
@@ -264,7 +265,7 @@ class TestEngineRegression(unittest.TestCase):
             app.logger.setLevel(prev_level)
 
         logs = stream.getvalue()
-        self.assertIn("ruta=/evaluar", logs)
+        self.assertIn("path=/evaluate", logs)
         self.assertNotIn("api_key", logs)
         self.assertNotIn("leaked_value", logs)
 
@@ -296,30 +297,30 @@ class TestHttpIntegration(unittest.TestCase):
 
     def test_200_valid_payload(self):
         payload = json.dumps({
-            "evidencias": ["deterministic audit with MAX_DEPTH=3 cutoff"],
-            "requisitos": [
+            "evidence": ["deterministic audit with MAX_DEPTH=3 cutoff"],
+            "requirements": [
                 {
-                    "tipo": "indispensable",
-                    "requisito": "Deterministic audit with MAX_DEPTH=3 cutoff",
-                    "evidencia": "deterministic audit with MAX_DEPTH=3 cutoff",
+                    "type": "indispensable",
+                    "requirement": "Deterministic audit with MAX_DEPTH=3 cutoff",
+                    "evidence": "deterministic audit with MAX_DEPTH=3 cutoff",
                 }
             ],
         }).encode("utf-8")
         status, _, raw = self._request(
             "POST",
-            "/evaluar",
+            "/evaluate",
             body=payload,
             headers={"Content-Type": "application/json", "Content-Length": str(len(payload))},
         )
         self.assertEqual(status, 200)
         data = json.loads(raw.decode("utf-8"))
-        self.assertEqual(data["estado"], "APROBADO")
+        self.assertEqual(data["status"], "APPROVED")
 
     def test_400_malformed_json(self):
         body = b"{invalid json"
         status, _, raw = self._request(
             "POST",
-            "/evaluar",
+            "/evaluate",
             body=body,
             headers={"Content-Type": "application/json", "Content-Length": str(len(body))},
         )
@@ -331,7 +332,7 @@ class TestHttpIntegration(unittest.TestCase):
         body = b"{}"
         status, _, raw = self._request(
             "POST",
-            "/evaluar",
+            "/evaluate",
             body=body,
             headers={"Content-Type": "application/json", "Content-Length": "abc"},
         )
@@ -340,7 +341,7 @@ class TestHttpIntegration(unittest.TestCase):
         self.assertEqual(err["code"], "BAD_REQUEST")
 
     def test_404_missing_route(self):
-        status, _, raw = self._request("GET", "/no-existe")
+        status, _, raw = self._request("GET", "/not-exist")
         self.assertEqual(status, 404)
         err = json.loads(raw.decode("utf-8"))["error"]
         self.assertEqual(err["code"], "NOT_FOUND")
@@ -349,7 +350,7 @@ class TestHttpIntegration(unittest.TestCase):
         import socket
         with socket.create_connection(("127.0.0.1", self.port), timeout=5) as sock:
             req = (
-                "POST /evaluar HTTP/1.1\r\n"
+                "POST /evaluate HTTP/1.1\r\n"
                 "Host: 127.0.0.1\r\n"
                 "Content-Type: application/json\r\n"
                 "Connection: close\r\n\r\n{}"
@@ -373,7 +374,7 @@ class TestHttpIntegration(unittest.TestCase):
         try:
             status, _, raw = self._request(
                 "POST",
-                "/evaluar",
+                "/evaluate",
                 body=oversized,
                 headers={"Content-Type": "application/json", "Content-Length": str(len(oversized))},
             )
@@ -388,7 +389,7 @@ class TestHttpIntegration(unittest.TestCase):
         body = b"{}"
         status, _, raw = self._request(
             "POST",
-            "/evaluar",
+            "/evaluate",
             body=body,
             headers={"Content-Type": "text/plain", "Content-Length": str(len(body))},
         )
@@ -397,10 +398,10 @@ class TestHttpIntegration(unittest.TestCase):
         self.assertEqual(err["code"], "UNSUPPORTED_MEDIA_TYPE")
 
     def test_422_unknown_keys(self):
-        body = json.dumps({"evidencias": [], "requisitos": [], "rogue": 1}).encode("utf-8")
+        body = json.dumps({"evidence": [], "requirements": [], "rogue": 1}).encode("utf-8")
         status, _, raw = self._request(
             "POST",
-            "/evaluar",
+            "/evaluate",
             body=body,
             headers={"Content-Type": "application/json", "Content-Length": str(len(body))},
         )
@@ -409,10 +410,10 @@ class TestHttpIntegration(unittest.TestCase):
         self.assertEqual(err["code"], "UNPROCESSABLE_ENTITY")
 
     def test_422_invalid_structure(self):
-        body = json.dumps({"evidencias": "not-list", "requisitos": []}).encode("utf-8")
+        body = json.dumps({"evidence": "not-list", "requirements": []}).encode("utf-8")
         status, _, raw = self._request(
             "POST",
-            "/evaluar",
+            "/evaluate",
             body=body,
             headers={"Content-Type": "application/json", "Content-Length": str(len(body))},
         )
@@ -423,7 +424,7 @@ class TestHttpIntegration(unittest.TestCase):
     def test_errors_without_stack_traces_or_paths(self):
         status, _, raw = self._request(
             "POST",
-            "/evaluar",
+            "/evaluate",
             body=b"{bad",
             headers={"Content-Type": "application/json", "Content-Length": "4"},
         )
@@ -434,7 +435,7 @@ class TestHttpIntegration(unittest.TestCase):
         self.assertNotIn("/Users/", text)
 
     def test_health_without_invoking_engine(self):
-        with patch.object(app, "ejecutar_auditoria", side_effect=AssertionError("Should not run")):
+        with patch.object(app, "run_audit", side_effect=AssertionError("Should not run")):
             status, _, raw = self._request("GET", "/health")
         self.assertEqual(status, 200)
         data = json.loads(raw.decode("utf-8"))
@@ -443,19 +444,19 @@ class TestHttpIntegration(unittest.TestCase):
 
 class TestEngineIsolation(unittest.TestCase):
     def test_engine_isolated_on_http_failures(self):
-        with patch.object(app, "ejecutar_auditoria", side_effect=AssertionError("Should not run")):
+        with patch.object(app, "run_audit", side_effect=AssertionError("Should not run")):
             srv = ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
             port = srv.server_address[1]
             t = threading.Thread(target=srv.serve_forever, daemon=True)
             t.start()
             try:
                 conn = HTTPConnection("127.0.0.1", port, timeout=5)
-                conn.request("POST", "/evaluar", body=b"{bad", headers={"Content-Type": "application/json", "Content-Length": "4"})
+                conn.request("POST", "/evaluate", body=b"{bad", headers={"Content-Type": "application/json", "Content-Length": "4"})
                 r1 = conn.getresponse()
                 r1.read()
                 self.assertEqual(r1.status, 400)
 
-                conn.request("POST", "/evaluar", body=b"{}", headers={"Content-Type": "text/plain", "Content-Length": "2"})
+                conn.request("POST", "/evaluate", body=b"{}", headers={"Content-Type": "text/plain", "Content-Length": "2"})
                 r2 = conn.getresponse()
                 r2.read()
                 self.assertEqual(r2.status, 415)
@@ -470,15 +471,15 @@ class TestEngineIsolation(unittest.TestCase):
                 srv.server_close()
 
     def test_engine_isolated_on_structural_validation(self):
-        with patch.object(app, "ejecutar_auditoria", side_effect=AssertionError("Should not run")):
+        with patch.object(app, "run_audit", side_effect=AssertionError("Should not run")):
             srv = ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
             port = srv.server_address[1]
             t = threading.Thread(target=srv.serve_forever, daemon=True)
             t.start()
             try:
-                body = json.dumps({"evidencias": [], "requisitos": [], "extra": 1}).encode("utf-8")
+                body = json.dumps({"evidence": [], "requirements": [], "extra": 1}).encode("utf-8")
                 conn = HTTPConnection("127.0.0.1", port, timeout=5)
-                conn.request("POST", "/evaluar", body=body, headers={"Content-Type": "application/json", "Content-Length": str(len(body))})
+                conn.request("POST", "/evaluate", body=body, headers={"Content-Type": "application/json", "Content-Length": str(len(body))})
                 r = conn.getresponse()
                 r.read()
                 self.assertEqual(r.status, 422)
@@ -504,11 +505,11 @@ class TestSafeLogging(unittest.TestCase):
             try:
                 secret_marker = "CONFIDENTIAL_SECRET_PAYLOAD_999"
                 body = json.dumps({
-                    "evidencias": [secret_marker],
-                    "requisitos": [{"requisito": secret_marker, "evidencia": secret_marker}],
+                    "evidence": [secret_marker],
+                    "requirements": [{"requirement": secret_marker, "evidence": secret_marker}],
                 }).encode("utf-8")
                 conn = HTTPConnection("127.0.0.1", port, timeout=5)
-                conn.request("POST", "/evaluar", body=body, headers={"Content-Type": "application/json", "Content-Length": str(len(body))})
+                conn.request("POST", "/evaluate", body=body, headers={"Content-Type": "application/json", "Content-Length": str(len(body))})
                 resp = conn.getresponse()
                 resp.read()
                 conn.close()

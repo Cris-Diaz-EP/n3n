@@ -1,4 +1,4 @@
-[<- Back to README](../README.md) | [Previous: Explanatory Guide](./GUIA_EXPLICATIVA.md) | [Next: Tests and Measurements ->](./PRUEBAS_Y_MEDICIONES.md)
+[<- Back to README](../README.md) | [Previous: Explanatory Guide](./EXPLANATORY_GUIDE.md) | [Next: Tests and Measurements ->](./TESTS_AND_MEASUREMENTS.md)
 
 # Errors and Improvements: `n3n`
 
@@ -8,20 +8,20 @@ Log of issues, diagnostics, and improvements applied in `n3n` under `fail-closed
 
 ## Entry #01 - Safe Rejection of Invalid or Out-of-Schema Inputs (`fail-closed`)
 - **Reference (commit / date):** `db085f6` / `2026-12-11`
-- **Context:** `POST /evaluar` endpoint and pre-evaluation validation in `app.py`.
+- **Context:** `POST /evaluation` endpoint and pre-evaluation validation in `app.py`.
 - **Issue / deviation detected:** Risk that invalid JSON, payloads larger than `1 MiB`, wrong `Content-Type`, unknown keys, invalid structures, or unvalidated `tipo` values could reach evaluation or produce inconsistent responses.
 - **Root cause:** Need to enforce strict boundary validation and uniform error formatting before calling `runner.py`.
-- **Applied improvement:** Added `fail-closed` validation in `app.py` rejecting invalid payloads prior to engine execution and returning `{"error": {"code": "ERROR_CODE", "message": "Error description."}}`, plus closed `tipo` validation (`indispensable`, `adicional`, `ruido`).
+- **Applied improvement:** Added `fail-closed` validation in `app.py` rejecting invalid payloads prior to engine execution and returning `{"error": {"code": "ERROR_CODE", "message": "Error description."}}`, plus closed `guy` validation (`indispensable`, `additional`, `noise`).
 - **Verified result:** Covered in `tests/test_n3n.py` (`30` tests passing, verified on `2026-12-11`).
 
 ---
 
-## Entry #02 - Preventing False Approvals Under Ambiguity or Gaps (`REQUIERE_HITL`)
+## Entry #02 - Preventing False Approvals Under Ambiguity or Gaps (`REQUIRES_HITL`)
 - **Reference (commit / date):** `db085f6` / `2026-12-11`
 - **Context:** Deterministic evaluation flow and Human-in-the-Loop (`HITL`) supervision.
 - **Issue / deviation detected:** Partial translations, verifiable gaps, or insufficient coverage require human review rather than automatic approval, and prohibited equivalences must not pass via literal text matching alone.
 - **Root cause:** Automated scoring without explicit gates and equivalence checks can treat incomplete or ambiguous cases as resolved.
-- **Applied improvement:** Added `REQUIERE_HITL` gating, blocked literal matches on `EQUIVALENCIAS_PROHIBIDAS`, and separated engine output from human decision-making.
+- **Applied improvement:** Added `REQUIRES_HITL` gating, blocked literal matches on `PROHIBITED_EQUIVALENCIES`, and separated engine output from human decision-making.
 - **Verified result:** Verified in `tests/test_n3n.py` (`30` tests passing on `2026-12-11`).
 
 ---
@@ -29,7 +29,7 @@ Log of issues, diagnostics, and improvements applied in `n3n` under `fail-closed
 ## Entry #03 - Documentation Structure and Code Fence Cleanup
 - **Reference (commit / date):** `db085f6` / `2026-12-11`
 - **Context:** Repository documentation and `docs/` sequence.
-- **Issue / deviation detected:** Needed clear documentation ordering (`README.md` -> `GUIA_EXPLICATIVA.md` -> `ERRORES_Y_MEJORAS.md` -> `PRUEBAS_Y_MEDICIONES.md`), full English consistency for the public release, and proper closing of the `bash` example block in `GUIA_EXPLICATIVA.md`.
+- **Issue / deviation detected:** Needed clear documentation ordering (`README.md` -> `EXPLANATORY_GUIDE.md` -> `ERRORS_AND_IMPROVEMENTS.md` -> `TEST_AND_MEASUREMENTS.md`), full English consistency for the public release, and proper closing of the `bash` example block in `EXPLANATORY_GUIDE.md`.
 - **Root cause:** Unclosed code blocks, mixed language labels, and outdated test counts reduce clarity for reviewers.
 - **Applied improvement:** Standardized `README.md` and `docs/` in English with closed code blocks and transparent `HITL` / AI footprint notes.
 - **Verified result:** Confirmed in release commit `db085f6` on `2026-12-11`.
@@ -37,9 +37,9 @@ Log of issues, diagnostics, and improvements applied in `n3n` under `fail-closed
 ## Entry #04 - `MAX_DEPTH` Stage Semantics Alignment in `runner.py`
 - **Reference (commit / date):** `730230a` / `2026-12-11`
 - **Context:** Evaluation loop and step depth reporting in `runner.py`.
-- **Issue / deviation detected:** An unused `if pasos > MAX_DEPTH: break` check inside `for item in requisitos:` could look like an active item-count cutoff while `pasos` was initialized before the loop and bounded at the end via `min(pasos + 1, MAX_DEPTH)`.
-- **Root cause:** Ambiguity between per-item iteration control and stage-depth bounding (`1..3`) for `costo_pasos`.
-- **Applied improvement:** Removed the inactive loop break and documented that `MAX_DEPTH` bounds evaluation stage depth and `costo_pasos`, while `hallazgos_acotados` bounds reported critical findings.
+- **Issue / deviation detected:** An unused `if steps > MAX_DEPTH: break` check inside `for item in requirements:` could look like an active item-count cutoff while `steps` was initialized before the loop and bounded at the end via `min(steps + 1, MAX_DEPTH)`.
+- **Root cause:** Ambiguity between per-item iteration control and stage-depth bounding (`1..3`) for `cost_steps`.
+- **Applied improvement:** Removed the inactive loop break and documented that `MAX_DEPTH` bounds evaluation stage depth and `cost_steps`, while `limited_findings` bounds reported critical findings.
 - **Verified result:** Confirmed in `tests/test_n3n.py` (`30` tests passing on `2026-12-11`).
 
 ---
@@ -68,7 +68,7 @@ Log of issues, diagnostics, and improvements applied in `n3n` under `fail-closed
 - **Issue / deviation detected:** Files written with `Set-Content -Encoding UTF8` in Windows PowerShell 5.1 include a leading UTF-8 BOM (`0xEF 0xBB 0xBF`), which triggers `json.decoder.JSONDecodeError: Unexpected UTF-8 BOM` when `runner.py` reads the file with strict `encoding="utf-8"`.
 - **Root cause:** `runner.py` enforces standard BOM-free UTF-8 (`encoding="utf-8"`) rather than `utf-8-sig`, rejecting non-standard byte prefixes instead of silently normalizing input files.
 - **Applied improvement:** Documented the operational requirement to supply BOM-free UTF-8 JSON inputs on Windows (`[System.Text.UTF8Encoding]::new($false)` in PowerShell 5.1 or standard UTF-8 editors) rather than weakening strict input decoding.
-- **Verified result:** Confirmed via CLI smoke checks (`APROBADO` on `1/1` and `FALLO_RUIDO` on `0/1`, `costo_pasos: 3`) and `30` passing unit tests (`OK`) on `2026-12-11`.
+- **Verified result:** Confirmed via CLI smoke checks (`APPROVED` on `1/1` and `NOISE_FAULT` on `0/1`, `cost_steps: 3`) and `30` passing unit tests (`OK`) on `2026-12-11`.
 
 ---
-[<- Back to README](../README.md) | [Previous: Explanatory Guide](./GUIA_EXPLICATIVA.md) | [Next: Tests and Measurements ->](./PRUEBAS_Y_MEDICIONES.md)
+[<- Back to README](../README.md) | [Previous: Explanatory Guide](./EXPLANATORY_GUIDE.md) | [Next: Tests and Measurements ->](./TEST_AND_MEASUREMENTS.md)

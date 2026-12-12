@@ -1,4 +1,4 @@
-[<- Back to README](../README.md) | [Previous: Errors and Improvements](./ERRORES_Y_MEJORAS.md)
+[<- Back to README](../README.md) | [Previous: Errors and Improvements](./ERRORS_AND_IMPROVEMENTS.md)
 
 # Tests and Measurements: `n3n`
 
@@ -30,4 +30,4 @@ Record of unit test execution and available measurements for `n3n`.
 - All repository and documentation changes go through `HITL` validation.
 
 ---
-[<- Back to README](../README.md) | [Previous: Errors and Improvements](./ERRORES_Y_MEJORAS.md)
+[<- Back to README](../README.md) | [Previous: Errors and Improvements](./ERRORS_AND_IMPROVEMENTS.md)

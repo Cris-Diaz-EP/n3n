@@ -5,7 +5,7 @@ from typing import Any
 
 MAX_DEPTH = 3
 
-PESOS = {
+WEIGHTS = {
     "IND_OK": 1.0,
     "IND_TRAD": 0.8,
     "IND_GAP": 0.0,
@@ -14,22 +14,17 @@ PESOS = {
     "NOISE": 0.0,
 }
 
-TIPOS_VALIDOS = {"indispensable", "adicional", "ruido"}
+VALID_TYPES = {"indispensable", "additional", "noise"}
 
-EQUIVALENCIAS_VALIDAS = {
-    "diseno de sistemas agenticos": "modular skill / workflow orchestration with validation",
-    "workflow orchestration": "modular skill / workflow orchestration with validation",
+VALID_EQUIVALENCES = {
     "agentic systems design": "modular skill / workflow orchestration with validation",
-    "seguridad y proteccion de datos en ia": "local data masking + blocking rules",
+    "workflow orchestration": "modular skill / workflow orchestration with validation",
     "ai data security and protection": "local data masking + blocking rules",
-    "evaluacion y depuracion de llms (evals)": "stress testing, failure controls, and output logs",
     "llm evaluation and debugging (evals)": "stress testing, failure controls, and output logs",
 }
 
-EQUIVALENCIAS_PROHIBIDAS = {
-    "implementacion de servidor mcp",
+PROHIBITED_EQUIVALENCES = {
     "mcp server implementation",
-    "bases de datos vectoriales / rag",
     "vector databases / rag",
     "rag",
     "mcp",
@@ -39,122 +34,117 @@ NOISE_KEYWORDS = {
     "proactive",
     "passion",
     "dynamic environment",
-    "proactivo",
-    "pasion",
-    "entorno dinamico",
 }
 
 
-def normalizar(texto: str) -> str:
-    return " ".join(texto.lower().strip().split())
+def normalize(text: str) -> str:
+    return " ".join(text.lower().strip().split())
 
 
-def validar_criterios(ruta_criterios: Path) -> str:
-    if not ruta_criterios.exists():
-        raise FileNotFoundError(f"Criteria file not found: {ruta_criterios}")
-    contenido = ruta_criterios.read_text(encoding="utf-8")
-    if "MAX_DEPTH = 3" not in contenido:
+def validate_criteria(criteria_path: Path) -> str:
+    if not criteria_path.exists():
+        raise FileNotFoundError(f"Criteria file not found: {criteria_path}")
+    content = criteria_path.read_text(encoding="utf-8")
+    if "MAX_DEPTH = 3" not in content:
         raise ValueError("Criteria file does not declare MAX_DEPTH = 3")
-    return contenido
+    return content
 
 
-def clasificar_requisito(item: dict[str, Any], evidencia_set: set[str]) -> tuple[str, str]:
-    tipo = item.get("tipo", "indispensable").lower().strip()
-    requisito = item.get("requisito", "").strip()
-    req_norm = normalizar(requisito)
-    evidencia = normalizar(item.get("evidencia", ""))
+def classify_requirement(item: dict[str, Any], evidence_set: set[str]) -> tuple[str, str]:
+    req_type = item.get("type", "indispensable").lower().strip()
+    requirement = item.get("requirement", "").strip()
+    req_norm = normalize(requirement)
+    evidence = normalize(item.get("evidence", ""))
 
-    if tipo == "ruido" or req_norm in NOISE_KEYWORDS:
-        return "NOISE", f"Noise or non-technical item discarded: {requisito}"
+    if req_type == "noise" or req_norm in NOISE_KEYWORDS:
+        return "NOISE", f"Noise or non-technical item discarded: {requirement}"
 
-    if req_norm in EQUIVALENCIAS_PROHIBIDAS:
-        return "IND_GAP", f"Real gap in {requisito} (prohibited equivalence without direct verification)"
+    if req_norm in PROHIBITED_EQUIVALENCES:
+        return "IND_GAP", f"Real gap in {requirement} (prohibited equivalence without direct verification)"
 
-    if evidencia and evidencia in evidencia_set:
-        if tipo == "adicional":
-            return "ADD_OK", f"Optional requirement verified: {requisito}"
-        if item.get("via_traduccion", False) or req_norm in EQUIVALENCIAS_VALIDAS:
-            return "IND_TRAD", f"Pending or partial translation in {requisito}"
-        return "IND_OK", f"Indispensable requirement verified: {requisito}"
+    if evidence and evidence in evidence_set:
+        if req_type == "additional":
+            return "ADD_OK", f"Optional requirement verified: {requirement}"
+        if item.get("via_translation", False) or req_norm in VALID_EQUIVALENCES:
+            return "IND_TRAD", f"Pending or partial translation in {requirement}"
+        return "IND_OK", f"Indispensable requirement verified: {requirement}"
 
-    if tipo == "adicional":
-        return "ADD_GAP", f"Optional requirement without evidence: {requisito}"
+    if req_type == "additional":
+        return "ADD_GAP", f"Optional requirement without evidence: {requirement}"
 
-    return "IND_GAP", f"Real gap in {requisito} (no declared evidence)"
+    return "IND_GAP", f"Real gap in {requirement} (no declared evidence)"
 
 
-def ejecutar_auditoria(caso: dict[str, Any], ruta_criterios: Path) -> dict[str, Any]:
-    validar_criterios(ruta_criterios)
+def run_audit(case: dict[str, Any], criteria_path: Path) -> dict[str, Any]:
+    validate_criteria(criteria_path)
 
-    pasos = 1  # Level 1: load and validate criteria standard
-    evidencia_declarada = {normalizar(e) for e in caso.get("evidencias", [])}
-    requisitos = caso.get("requisitos", [])
+    steps = 1
+    declared_evidence = {normalize(e) for e in case.get("evidence", [])}
+    requirements = case.get("requirements", [])
 
-    pasos += 1  # Level 2: classify requirements and compute cutoff metrics
-    puntaje_ind = 0.0
-    total_ind = 0
-    tiene_trad = False
-    tiene_gap_critico = False
-    hallazgos: list[str] = []
+    steps += 1
+    indispensable_score = 0.0
+    total_indispensable = 0
+    has_translation = False
+    has_critical_gap = False
+    findings: list[str] = []
 
-    # MAX_DEPTH bounds evaluation stage depth and reported costo_pasos (levels 1..3),
-    # while hallazgos_acotados bounds reported critical findings without inactive loop breaks.
-    for item in requisitos:
-        codigo, mensaje = clasificar_requisito(item, evidencia_declarada)
-        if codigo in {"IND_OK", "IND_TRAD", "IND_GAP"}:
-            total_ind += 1
-            puntaje_ind += PESOS[codigo]
-            if codigo == "IND_TRAD":
-                tiene_trad = True
-                hallazgos.append(mensaje)
-            elif codigo == "IND_GAP":
-                tiene_gap_critico = True
-                hallazgos.append(mensaje)
-        elif codigo == "NOISE" and item.get("resaltar_ruido", False):
-            hallazgos.append(mensaje)
+    for item in requirements:
+        code, message = classify_requirement(item, declared_evidence)
+        if code in {"IND_OK", "IND_TRAD", "IND_GAP"}:
+            total_indispensable += 1
+            indispensable_score += WEIGHTS[code]
+            if code == "IND_TRAD":
+                has_translation = True
+                findings.append(message)
+            elif code == "IND_GAP":
+                has_critical_gap = True
+                findings.append(message)
+        elif code == "NOISE" and item.get("highlight_noise", False):
+            findings.append(message)
 
-    pasos = min(pasos + 1, MAX_DEPTH)  # Level 3: synthesis and final verdict (strict cutoff)
+    steps = min(steps + 1, MAX_DEPTH)
 
-    porcentaje = (puntaje_ind / total_ind * 100.0) if total_ind > 0 else 0.0
-    hallazgos_acotados = hallazgos[:3]
+    percentage = (indispensable_score / total_indispensable * 100.0) if total_indispensable > 0 else 0.0
+    bounded_findings = findings[:3]
 
-    if porcentaje < 50.0:
-        estado = "FALLO_RUIDO"
-        accion = "Discard or revise the case because verified indispensable evidence is below the 50% threshold."
-    elif porcentaje >= 75.0 and not tiene_gap_critico and not tiene_trad:
-        estado = "APROBADO"
-        accion = "Proceed with verified evidence without additional adjustments."
+    if percentage < 50.0:
+        status = "NOISE_FAIL"
+        action = "Discard or revise the case because verified indispensable evidence is below the 50% threshold."
+    elif percentage >= 75.0 and not has_critical_gap and not has_translation:
+        status = "APPROVED"
+        action = "Proceed with verified evidence without additional adjustments."
     else:
-        estado = "REQUIERE_HITL"
-        accion = "Refine verifiable keywords or validate gaps with human review before proceeding."
+        status = "REQUIRES_HITL"
+        action = "Refine verifiable keywords or validate gaps with human review before proceeding."
 
-    puntaje_str = f"{puntaje_ind:g}/{total_ind}"
+    score_str = f"{indispensable_score:g}/{total_indispensable}"
 
     return {
-        "estado": estado,
-        "puntaje_indispensables": puntaje_str,
-        "hallazgos_criticos": hallazgos_acotados,
-        "costo_pasos": pasos,
-        "accion_sugerida": accion,
+        "status": status,
+        "indispensable_score": score_str,
+        "critical_findings": bounded_findings,
+        "step_cost": steps,
+        "suggested_action": action,
     }
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Minimal deterministic evaluator n3n (MAX_DEPTH = 3)")
-    parser.add_argument("--caso", type=Path, required=True, help="Path to input JSON")
-    parser.add_argument("--criterios", type=Path, default=Path("criteria.md"))
-    parser.add_argument("--salida", type=Path, default=None, help="Optional path to save report.json")
+    parser.add_argument("--case", type=Path, required=True, help="Path to input JSON")
+    parser.add_argument("--criteria", type=Path, default=Path("criteria.md"))
+    parser.add_argument("--output", type=Path, default=None, help="Optional path to save report.json")
     args = parser.parse_args()
 
-    caso_data = json.loads(args.caso.read_text(encoding="utf-8"))
-    reporte = ejecutar_auditoria(caso_data, args.criterios)
-    salida_json = json.dumps(reporte, indent=2, ensure_ascii=False)
+    case_data = json.loads(args.case.read_text(encoding="utf-8"))
+    report = run_audit(case_data, args.criteria)
+    output_json = json.dumps(report, indent=2, ensure_ascii=False)
 
-    if args.salida:
-        args.salida.parent.mkdir(parents=True, exist_ok=True)
-        args.salida.write_text(salida_json + "\\n", encoding="utf-8")
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(output_json + "\n", encoding="utf-8")
 
-    print(salida_json)
+    print(output_json)
 
 
 if __name__ == "__main__":

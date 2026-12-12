@@ -6,16 +6,16 @@ import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from runner import TIPOS_VALIDOS, ejecutar_auditoria
+from runner import VALID_TYPES, run_audit
 
 BASE_DIR = Path(__file__).resolve().parent
-CRITERIOS_PATH = BASE_DIR / "criteria.md"
+CRITERIA_PATH = BASE_DIR / "criteria.md"
 PORT = int(os.environ.get("N3N_PORT", "8765"))
 HOST = os.environ.get("N3N_HOST", "127.0.0.1")
 MAX_REQUEST_BYTES = 1_048_576
 
-CLAVES_RAIZ_VALIDAS = {"evidencias", "requisitos"}
-CLAVES_REQUISITO_VALIDAS = {"tipo", "requisito", "evidencia", "via_traduccion", "resaltar_ruido"}
+VALID_ROOT_KEYS = {"evidence", "requirements"}
+VALID_REQUIREMENT_KEYS = {"type", "requirement", "evidence", "via_translation", "highlight_noise"}
 
 logger = logging.getLogger("n3n")
 if not logger.handlers:
@@ -25,46 +25,49 @@ if not logger.handlers:
     logger.setLevel(logging.INFO)
 
 
-def validar_entrada(caso: object) -> str | None:
-    if not isinstance(caso, dict):
+def validate_input(case: object) -> str | None:
+    if not isinstance(case, dict):
         return "JSON root must be an object."
 
-    if "evidencias" not in caso or "requisitos" not in caso:
-        return 'JSON must include "evidencias" and "requisitos" keys.'
+    if "evidence" not in case or "requirements" not in case:
+        return 'JSON must include "evidence" and "requirements" keys.'
 
-    claves_desconocidas = set(caso.keys()) - CLAVES_RAIZ_VALIDAS
-    if claves_desconocidas:
+    unknown_keys = set(case.keys()) - VALID_ROOT_KEYS
+    if unknown_keys:
         return "Unrecognized keys in JSON root (rejected by fail-closed policy)."
 
-    evidencias = caso.get("evidencias")
-    requisitos = caso.get("requisitos")
+    evidence_list = case.get("evidence")
+    requirements = case.get("requirements")
 
-    if not isinstance(evidencias, list) or not all(
-        isinstance(evidencia, str) for evidencia in evidencias
+    if not isinstance(evidence_list, list) or not all(
+        isinstance(item, str) for item in evidence_list
     ):
-        return '"evidencias" must be a list of strings.'
+        return '"evidence" must be a list of strings.'
 
-    if not isinstance(requisitos, list):
-        return '"requisitos" must be a list.'
+    if not isinstance(requirements, list):
+        return '"requirements" must be a list.'
 
-    for indice, item in enumerate(requisitos):
+    for index, item in enumerate(requirements):
         if not isinstance(item, dict):
-            return f"Requirement {indice + 1} must be an object."
+            return f"Requirement {index + 1} must be an object."
 
-        claves_desconocidas_req = set(item.keys()) - CLAVES_REQUISITO_VALIDAS
-        if claves_desconocidas_req:
-            return f"Requirement {indice + 1} contains unrecognized keys (rejected by fail-closed policy)."
+        unknown_req_keys = set(item.keys()) - VALID_REQUIREMENT_KEYS
+        if unknown_req_keys:
+            return f"Requirement {index + 1} contains unrecognized keys (rejected by fail-closed policy)."
 
-        for campo in ("tipo", "requisito", "evidencia"):
-            if campo in item and not isinstance(item[campo], str):
-                return f'Field "{campo}" in requirement {indice + 1} must be a string.'
+        for field in ("type", "requirement", "evidence"):
+            if field in item and not isinstance(item[field], str):
+                return f'Field "{field}" in requirement {index + 1} must be a string.'
 
-        if "tipo" in item and item["tipo"].lower().strip() not in TIPOS_VALIDOS:
-            return f'Field "tipo" in requirement {indice + 1} must be one of: indispensable, adicional, ruido.'
+        if "tipo" in item:
+            return f'Requirement {index + 1} uses legacy key "tipo".'
 
-        for campo in ("via_traduccion", "resaltar_ruido"):
-            if campo in item and not isinstance(item[campo], bool):
-                return f'Field "{campo}" in requirement {indice + 1} must be a boolean.'
+        if "type" in item and item["type"].lower().strip() not in VALID_TYPES:
+            return f'Field "type" in requirement {index + 1} must be one of: indispensable, additional, noise.'
+
+        for field in ("via_translation", "highlight_noise"):
+            if field in item and not isinstance(item[field], bool):
+                return f'Field "{field}" in requirement {index + 1} must be a boolean.'
 
     return None
 
@@ -86,14 +89,14 @@ HTML_PAGE = """<!doctype html>
       place-items: center;
       padding: 24px;
     }
-    .caratula {
+    .cover {
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 18px;
       text-align: center;
     }
-    .icono-btn {
+    .icon-btn {
       background: transparent;
       border: 1px solid #263040;
       border-radius: 16px;
@@ -101,12 +104,12 @@ HTML_PAGE = """<!doctype html>
       cursor: pointer;
       transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
     }
-    .icono-btn:hover {
+    .icon-btn:hover {
       transform: translateY(-2px);
       border-color: #58a6ff;
       background: #131922;
     }
-    .titulo {
+    .title {
       font-size: 1.15rem;
       letter-spacing: 0.14em;
       text-transform: uppercase;
@@ -122,7 +125,7 @@ HTML_PAGE = """<!doctype html>
       padding: 16px;
       text-align: left;
     }
-    .panel.abierto { display: block; }
+    .panel.open { display: block; }
     textarea {
       width: 100%;
       min-height: 160px;
@@ -134,12 +137,12 @@ HTML_PAGE = """<!doctype html>
       font-family: ui-monospace, Consolas, monospace;
       font-size: 0.85rem;
     }
-    .acciones {
+    .actions {
       display: flex;
       gap: 10px;
       margin-top: 10px;
     }
-    button.accion {
+    button.action {
       background: #1f6feb;
       color: #fff;
       border: none;
@@ -148,7 +151,7 @@ HTML_PAGE = """<!doctype html>
       cursor: pointer;
       font-weight: 600;
     }
-    button.accion:disabled { opacity: 0.65; cursor: wait; }
+    button.action:disabled { opacity: 0.65; cursor: wait; }
     pre {
       margin-top: 12px;
       background: #0d1015;
@@ -162,8 +165,8 @@ HTML_PAGE = """<!doctype html>
   </style>
 </head>
 <body>
-  <main class="caratula">
-    <button class="icono-btn" id="btnIcono" title="Open n3n engine" aria-label="n3n pyramid icon">
+  <main class="cover">
+    <button class="icon-btn" id="btnIcon" title="Open n3n engine" aria-label="n3n pyramid icon">
       <svg width="120" height="104" viewBox="0 0 120 104" fill="none" xmlns="http://www.w3.org/2000/svg">
         <polygon points="60,8 112,96 8,96" stroke="#58a6ff" stroke-width="3.5" fill="#16202e" />
         <line x1="25" y1="68" x2="95" y2="68" stroke="#30363d" stroke-width="2" />
@@ -171,96 +174,96 @@ HTML_PAGE = """<!doctype html>
         <polygon points="60,8 78,39 42,39" fill="#58a6ff" fill-opacity="0.22" />
       </svg>
     </button>
-    <div class="titulo">n3n</div>
+    <div class="title">n3n</div>
 
     <section class="panel" id="panel">
       <textarea id="jsonInput">{
-  "evidencias": [
+  "evidence": [
     "deterministic audit with MAX_DEPTH=3 cutoff",
     "strict JSON output schema validation"
   ],
-  "requisitos": [
+  "requirements": [
     {
-      "tipo": "indispensable",
-      "requisito": "Deterministic audit with MAX_DEPTH=3 cutoff",
-      "evidencia": "deterministic audit with MAX_DEPTH=3 cutoff"
+      "type": "indispensable",
+      "requirement": "Deterministic audit with MAX_DEPTH=3 cutoff",
+      "evidence": "deterministic audit with MAX_DEPTH=3 cutoff"
     },
     {
-      "tipo": "indispensable",
-      "requisito": "Strict JSON output schema validation",
-      "evidencia": "strict JSON output schema validation"
+      "type": "indispensable",
+      "requirement": "Strict JSON output schema validation",
+      "evidence": "strict JSON output schema validation"
     },
     {
-      "tipo": "indispensable",
-      "requisito": "MCP server implementation",
-      "evidencia": ""
+      "type": "indispensable",
+      "requirement": "MCP server implementation",
+      "evidence": ""
     }
   ]
 }</textarea>
-      <div class="acciones">
-        <button class="accion" id="btnEvaluar">Evaluate</button>
+      <div class="actions">
+        <button class="action" id="btnEvaluate">Evaluate</button>
       </div>
-      <pre id="resultado" role="status" aria-live="polite">{}</pre>
+      <pre id="result" role="status" aria-live="polite">{}</pre>
     </section>
   </main>
 
   <script>
-    const btnIcono = document.getElementById("btnIcono");
+    const btnIcon = document.getElementById("btnIcon");
     const panel = document.getElementById("panel");
-    const btnEvaluar = document.getElementById("btnEvaluar");
+    const btnEvaluate = document.getElementById("btnEvaluate");
     const jsonInput = document.getElementById("jsonInput");
-    const resultado = document.getElementById("resultado");
+    const result = document.getElementById("result");
 
-    btnIcono.addEventListener("click", () => {
-      panel.classList.toggle("abierto");
+    btnIcon.addEventListener("click", () => {
+      panel.classList.toggle("open");
     });
 
-    btnEvaluar.addEventListener("click", async () => {
+    btnEvaluate.addEventListener("click", async () => {
       let payload;
       try {
         payload = JSON.parse(jsonInput.value);
       } catch {
-        resultado.textContent = JSON.stringify({
+        result.textContent = JSON.stringify({
           error: "Invalid JSON. Check commas, quotes, and braces."
         }, null, 2);
         return;
       }
 
-      btnEvaluar.disabled = true;
-      btnEvaluar.textContent = "Evaluating\u2026";
-      resultado.textContent = "Running evaluation\u2026";
+      btnEvaluate.disabled = true;
+      btnEvaluate.textContent = "Evaluating\u2026";
+      result.textContent = "Running evaluation\u2026";
 
       try {
-        const resp = await fetch("/evaluar", {
+        const resp = await fetch("/evaluate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
-        const texto = await resp.text();
+        const text = await resp.text();
         let data;
         try {
-          data = JSON.parse(texto);
+          data = JSON.parse(text);
         } catch {
           throw new Error("Server returned an invalid response.");
         }
 
         if (!resp.ok) {
-          resultado.textContent = JSON.stringify({
+          result.textContent = JSON.stringify({
             error: data.error || `Request failed (HTTP ${resp.status}).`
           }, null, 2);
           return;
         }
 
-        resultado.textContent = JSON.stringify(data, null, 2);
+        result.textContent = JSON.stringify(data, null, 2);
       } catch (err) {
-        resultado.textContent = JSON.stringify({
+        result.textContent = JSON.stringify({
           error: err instanceof TypeError
             ? "Could not connect to server. Confirm n3n is running and try again."
             : err.message
         }, null, 2);
       } finally {
-        btnEvaluar.disabled = false;
-        btnEvaluar.textContent = "Evaluate";
+        btnEvaluate.disabled = false;
+        btnEvaluate.textContent = "Evaluate";
       }
     });
   </script>
@@ -272,120 +275,120 @@ HTML_PAGE = """<!doctype html>
 class Handler(BaseHTTPRequestHandler):
     server_version = "n3n/1.1"
 
-    def _responder_json(self, estado: int, datos: dict) -> None:
-        body = json.dumps(datos, indent=2, ensure_ascii=False).encode("utf-8")
-        self.send_response(estado)
+    def _respond_json(self, status: int, data: dict) -> None:
+        body = json.dumps(data, indent=2, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
 
-    def _responder_error(self, estado: int, codigo: str, mensaje: str) -> None:
-        self._responder_json(estado, {"error": {"code": codigo, "message": mensaje}})
+    def _respond_error(self, status: int, code: str, message: str) -> None:
+        self._respond_json(status, {"error": {"code": code, "message": message}})
 
     def do_GET(self):
-        ruta = urlsplit(self.path).path or "/"
-        inicio = time.perf_counter()
+        path = urlsplit(self.path).path or "/"
+        start = time.perf_counter()
         request_id = uuid.uuid4().hex[:12]
         try:
-            if ruta in ("/", "/index.html"):
+            if path in ("/", "/index.html"):
                 body = HTML_PAGE.encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
-                self._log_operativo(request_id, ruta, 200, inicio)
-            elif ruta == "/health":
-                self._responder_json(200, {"status": "ok", "service": "n3n"})
-                self._log_operativo(request_id, ruta, 200, inicio)
+                self._log_operation(request_id, path, 200, start)
+            elif path == "/health":
+                self._respond_json(200, {"status": "ok", "service": "n3n"})
+                self._log_operation(request_id, path, 200, start)
             else:
-                self._responder_error(404, "NOT_FOUND", "Route not found.")
-                self._log_operativo(request_id, ruta, 404, inicio)
+                self._respond_error(404, "NOT_FOUND", "Route not found.")
+                self._log_operation(request_id, path, 404, start)
         except Exception as exc:
-            self._responder_error(500, "INTERNAL_ERROR", "Could not complete request due to an internal error.")
-            self._log_operativo(request_id, ruta, 500, inicio, tipo_excepcion=type(exc).__name__)
+            self._respond_error(500, "INTERNAL_ERROR", "Could not complete request due to an internal error.")
+            self._log_operation(request_id, path, 500, start, exception_type=type(exc).__name__)
 
-    def _log_operativo(self, request_id: str, ruta: str, estado: int, inicio: float,
-                       tipo_excepcion: str | None = None) -> None:
-        latencia_ms = int((time.perf_counter() - inicio) * 1000)
-        partes = [
+    def _log_operation(self, request_id: str, path: str, status: int, start: float,
+                       exception_type: str | None = None) -> None:
+        latency_ms = int((time.perf_counter() - start) * 1000)
+        parts = [
             f"request_id={request_id}",
-            f"ruta={ruta}",
-            f"estado={estado}",
-            f"latencia_ms={latencia_ms}",
+            f"path={path}",
+            f"status={status}",
+            f"latency_ms={latency_ms}",
         ]
-        if tipo_excepcion:
-            partes.append(f"excepcion={tipo_excepcion}")
-        logger.info(" ".join(partes))
+        if exception_type:
+            parts.append(f"exception={exception_type}")
+        logger.info(" ".join(parts))
 
     def do_POST(self):
-        ruta = urlsplit(self.path).path or "/"
-        inicio = time.perf_counter()
+        path = urlsplit(self.path).path or "/"
+        start = time.perf_counter()
         request_id = uuid.uuid4().hex[:12]
         try:
-            self._do_post_evaluar(inicio, request_id)
+            self._do_post_evaluate(start, request_id)
         except Exception as exc:
-            self._responder_error(500, "INTERNAL_ERROR", "Could not complete evaluation due to an internal error.")
-            self._log_operativo(request_id, ruta, 500, inicio, tipo_excepcion=type(exc).__name__)
+            self._respond_error(500, "INTERNAL_ERROR", "Could not complete evaluation due to an internal error.")
+            self._log_operation(request_id, path, 500, start, exception_type=type(exc).__name__)
 
-    def _do_post_evaluar(self, inicio: float, request_id: str) -> None:
-        ruta = urlsplit(self.path).path or "/"
-        if ruta != "/evaluar":
-            self._responder_error(404, "NOT_FOUND", "Route not found.")
-            self._log_operativo(request_id, ruta, 404, inicio)
+    def _do_post_evaluate(self, start: float, request_id: str) -> None:
+        path = urlsplit(self.path).path or "/"
+        if path != "/evaluate":
+            self._respond_error(404, "NOT_FOUND", "Route not found.")
+            self._log_operation(request_id, path, 404, start)
             return
 
         if self.headers.get_content_type() != "application/json":
-            self._responder_error(415, "UNSUPPORTED_MEDIA_TYPE", "Content-Type must be application/json.")
-            self._log_operativo(request_id, ruta, 415, inicio)
+            self._respond_error(415, "UNSUPPORTED_MEDIA_TYPE", "Content-Type must be application/json.")
+            self._log_operation(request_id, path, 415, start)
             return
 
         raw_length = self.headers.get("Content-Length")
         if raw_length is None:
-            self._responder_error(411, "LENGTH_REQUIRED", "Request must specify Content-Length.")
-            self._log_operativo(request_id, ruta, 411, inicio)
+            self._respond_error(411, "LENGTH_REQUIRED", "Request must specify Content-Length.")
+            self._log_operation(request_id, path, 411, start)
             return
 
         try:
             length = int(raw_length)
         except (TypeError, ValueError):
-            self._responder_error(400, "BAD_REQUEST", "Invalid Content-Length value.")
-            self._log_operativo(request_id, ruta, 400, inicio)
+            self._respond_error(400, "BAD_REQUEST", "Invalid Content-Length value.")
+            self._log_operation(request_id, path, 400, start)
             return
 
         if length < 0:
-            self._responder_error(400, "BAD_REQUEST", "Invalid Content-Length value.")
-            self._log_operativo(request_id, ruta, 400, inicio)
+            self._respond_error(400, "BAD_REQUEST", "Invalid Content-Length value.")
+            self._log_operation(request_id, path, 400, start)
             return
         if length > MAX_REQUEST_BYTES:
-            self._responder_error(413, "PAYLOAD_TOO_LARGE", "Request body exceeds maximum size (1 MiB).")
-            self._log_operativo(request_id, ruta, 413, inicio)
+            self._respond_error(413, "PAYLOAD_TOO_LARGE", "Request body exceeds maximum size (1 MiB).")
+            self._log_operation(request_id, path, 413, start)
             return
 
         try:
             raw = self.rfile.read(length).decode("utf-8-sig")
-            caso_data = json.loads(raw)
+            case_data = json.loads(raw)
         except (UnicodeDecodeError, json.JSONDecodeError):
-            self._responder_error(400, "BAD_REQUEST", "Request body must be valid UTF-8 JSON.")
-            self._log_operativo(request_id, ruta, 400, inicio)
+            self._respond_error(400, "BAD_REQUEST", "Request body must be valid UTF-8 JSON.")
+            self._log_operation(request_id, path, 400, start)
             return
 
-        error_entrada = validar_entrada(caso_data)
-        if error_entrada:
-            self._responder_error(422, "UNPROCESSABLE_ENTITY", error_entrada)
-            self._log_operativo(request_id, ruta, 422, inicio)
+        input_error = validate_input(case_data)
+        if input_error:
+            self._respond_error(422, "UNPROCESSABLE_ENTITY", input_error)
+            self._log_operation(request_id, path, 422, start)
             return
 
         try:
-            reporte = ejecutar_auditoria(caso_data, CRITERIOS_PATH)
+            report = run_audit(case_data, CRITERIA_PATH)
         except Exception as exc:
-            self._responder_error(500, "INTERNAL_ERROR", "Could not complete evaluation due to an internal error.")
-            self._log_operativo(request_id, ruta, 500, inicio, tipo_excepcion=type(exc).__name__)
+            self._respond_error(500, "INTERNAL_ERROR", "Could not complete evaluation due to an internal error.")
+            self._log_operation(request_id, path, 500, start, exception_type=type(exc).__name__)
             return
 
-        self._responder_json(200, reporte)
-        self._log_operativo(request_id, ruta, 200, inicio)
+        self._respond_json(200, report)
+        self._log_operation(request_id, path, 200, start)
 
     def log_message(self, format, *args):
         return
