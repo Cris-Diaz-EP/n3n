@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -100,22 +101,61 @@ def validate_criteria(criteria_path: Path) -> str:
     return content
 
 
-def classify_requirement(item: dict[str, Any], evidence_set: set[str]) -> tuple[str, str]:
+DEFAULT_RULES_PATH = Path(__file__).resolve().parent / "rules.json"
+REQUIRED_RULE_KEYS = {"valid_equivalences", "prohibited_equivalences", "noise_keywords"}
+
+
+def load_rules(rules_path: Path = DEFAULT_RULES_PATH) -> tuple[dict[str, object], str]:
+    if not rules_path.exists():
+        raise FileNotFoundError(f"Rules file not found: {rules_path}")
+    raw_bytes = rules_path.read_bytes()
+    if raw_bytes.startswith(b"\xef\xbb\xbf"):
+        raise ValueError("Rules file must be UTF-8 without BOM (rejected by fail-closed policy).")
+    sha256_hex = hashlib.sha256(raw_bytes).hexdigest()
+    payload = json.loads(raw_bytes.decode("utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("Rules JSON root must be an object.")
+    if set(payload.keys()) != REQUIRED_RULE_KEYS:
+        raise ValueError("Rules JSON must contain exact keys: valid_equivalences, prohibited_equivalences, noise_keywords.")
+    ve = payload["valid_equivalences"]
+    pe = payload["prohibited_equivalences"]
+    nk = payload["noise_keywords"]
+    if not isinstance(ve, dict) or not all(isinstance(k, str) and isinstance(v, str) and k.strip() and v.strip() for k, v in ve.items()):
+        raise ValueError("valid_equivalences must map non-empty strings to non-empty strings.")
+    if not isinstance(pe, list) or not all(isinstance(x, str) and x.strip() for x in pe):
+        raise ValueError("prohibited_equivalences must be a list of non-empty strings.")
+    if not isinstance(nk, list) or not all(isinstance(x, str) and x.strip() for x in nk):
+        raise ValueError("noise_keywords must be a list of non-empty strings.")
+    normalized_rules = {
+        "valid_equivalences": {normalize(k): normalize(v) for k, v in ve.items()},
+        "prohibited_equivalences": {normalize(x) for x in pe},
+        "noise_keywords": {normalize(x) for x in nk},
+    }
+    return normalized_rules, sha256_hex
+
+
+def get_rules_sha256(rules_path: Path = DEFAULT_RULES_PATH) -> str:
+    _, sha256_hex = load_rules(rules_path)
+    return sha256_hex
+
+
+def classify_requirement(item: dict[str, Any], evidence_set: set[str], rules: dict[str, Any] | None = None) -> tuple[str, str]:
+    active_rules = rules if rules is not None else load_rules()[0]
     req_type = item.get("type", "indispensable").lower().strip()
     requirement = item.get("requirement", "").strip()
     req_norm = normalize(requirement)
     evidence = normalize(item.get("evidence", ""))
 
-    if req_type == "noise" or req_norm in NOISE_KEYWORDS:
+    if req_type == "noise" or req_norm in active_rules["noise_keywords"]:
         return "NOISE", f"Noise or non-technical item discarded: {requirement}"
 
-    if req_norm in PROHIBITED_EQUIVALENCES:
+    if req_norm in active_rules["prohibited_equivalences"]:
         return "IND_GAP", f"Real gap in {requirement} (prohibited equivalence without direct verification)"
 
     if evidence and evidence in evidence_set:
         if req_type == "additional":
             return "ADD_OK", f"Optional requirement verified: {requirement}"
-        if item.get("via_translation", False) or req_norm in VALID_EQUIVALENCES:
+        if item.get("via_translation", False) or req_norm in active_rules["valid_equivalences"]:
             return "IND_TRAD", f"Pending or partial translation in {requirement}"
         return "IND_OK", f"Indispensable requirement verified: {requirement}"
 

@@ -9,6 +9,19 @@ Deterministic evaluation engine with a local web UI and lightweight HTTP API, fe
 > 2. [Errors and Improvements](./docs/ERRORS_AND_IMPROVEMENTS.md)
 > 3. [Tests and Measurements](./docs/TESTS_AND_MEASUREMENTS.md)
 
+## Purpose & Example
+
+`n3n` evaluates declared evidence against structured technical requirements under strict deterministic bounds (`MAX_DEPTH = 3`), rejecting malformed payloads before scoring (`fail-closed`) and routing partial translations or ambiguous gaps to human oversight (`HITL`).
+
+Run the included sample case (`examples/sample_case.json`):
+
+```bash
+python runner.py --case examples/sample_case.json --criteria criteria.md
+```
+
+
+Verified output (`examples/sample_report.json`): `status = REQUIRES_HITL`, `indispensable_score = 3.4/5`, `step_cost = 3`.
+
 ## Requirements
 - Python 3.10 or higher (uses the Python standard library only).
 - Git (optional, for cloning and updating the repository).

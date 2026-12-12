@@ -1,0 +1,47 @@
+{
+  "evidence": [
+    "Deterministic Python runner with unit tests and structured logs",
+    "Modular skill / workflow orchestration with validation",
+    "Local data masking + blocking rules",
+    "Stress testing, failure controls, and output logs",
+    "Bilingual README and explanatory guide"
+  ],
+  "requirements": [
+    {
+      "requirement": "Deterministic evaluation engine",
+      "type": "indispensable",
+      "evidence": "Deterministic Python runner with unit tests and structured logs"
+    },
+    {
+      "requirement": "Workflow orchestration",
+      "type": "indispensable",
+      "evidence": "Modular skill / workflow orchestration with validation",
+      "via_translation": true
+    },
+    {
+      "requirement": "AI data security and protection",
+      "type": "indispensable",
+      "evidence": "Local data masking + blocking rules"
+    },
+    {
+      "requirement": "LLM evaluation and debugging (evals)",
+      "type": "indispensable",
+      "evidence": "Stress testing, failure controls, and output logs"
+    },
+    {
+      "requirement": "MCP server implementation",
+      "type": "indispensable",
+      "evidence": "Simulated MCP connector"
+    },
+    {
+      "requirement": "Passion for innovation",
+      "type": "noise",
+      "highlight_noise": true
+    },
+    {
+      "requirement": "Open-source documentation",
+      "type": "additional",
+      "evidence": "Bilingual README and explanatory guide"
+    }
+  ]
+}

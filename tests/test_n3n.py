@@ -563,6 +563,61 @@ class TestSafeLogging(unittest.TestCase):
         self.assertNotIn("CONFIDENTIAL_SECRET_PAYLOAD_999", stream.getvalue())
 
 
+
+class TestRulesFailClosedAndSha256(unittest.TestCase):
+    def test_load_rules_valid_and_sha256_matches_file(self):
+        rules_path = Path(__file__).resolve().parent.parent / "rules.json"
+        rules, sha_hex = runner.load_rules(rules_path)
+        self.assertEqual(len(sha_hex), 64)
+        self.assertEqual(sha_hex, runner.get_rules_sha256(rules_path))
+        self.assertIn("mcp", rules["prohibited_equivalences"])
+        self.assertIn("passion", rules["noise_keywords"])
+
+    def test_load_rules_rejects_missing_bom_invalid_json_and_bad_keys(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            missing = tmp_path / "missing.json"
+            with self.assertRaises(FileNotFoundError):
+                runner.load_rules(missing)
+
+            bom_file = tmp_path / "bom.json"
+            bom_file.write_bytes(b"\xef\xbb\xbf{}")
+            with self.assertRaises(ValueError):
+                runner.load_rules(bom_file)
+
+            bad_json = tmp_path / "bad.json"
+            bad_json.write_bytes(b"{not-json")
+            with self.assertRaises(ValueError):
+                runner.load_rules(bad_json)
+
+            bad_keys = tmp_path / "bad_keys.json"
+            bad_keys.write_bytes(b'{"valid_equivalences": {}}')
+            with self.assertRaises(ValueError):
+                runner.load_rules(bad_keys)
+
+    def test_health_exposes_rules_sha256_and_startup_logs_it(self):
+        srv = app.ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            conn = HTTPConnection("127.0.0.1", port, timeout=5)
+            conn.request("GET", "/health")
+            resp = conn.getresponse()
+            raw = resp.read()
+            conn.close()
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            t.join(timeout=2)
+
+        self.assertEqual(resp.status, 200)
+        payload = json.loads(raw.decode("utf-8"))
+        self.assertEqual(payload.get("rules_sha256"), app.RULES_SHA256)
+        self.assertEqual(len(payload.get("rules_sha256", "")), 64)
+        app_src = (Path(__file__).resolve().parent.parent / "app.py").read_text(encoding="utf-8")
+        self.assertIn("rules_sha256={RULES_SHA256}", app_src)
+
 if __name__ == "__main__":
     unittest.main()
 

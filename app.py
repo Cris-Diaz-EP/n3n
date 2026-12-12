@@ -6,9 +6,10 @@ import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from runner import run_audit, validate_input
+from runner import get_rules_sha256, run_audit, validate_input
 
 BASE_DIR = Path(__file__).resolve().parent
+RULES_SHA256 = get_rules_sha256(BASE_DIR / "rules.json")
 CRITERIA_PATH = BASE_DIR / "criteria.md"
 PORT = int(os.environ.get("N3N_PORT", "8765"))
 HOST = os.environ.get("N3N_HOST", "127.0.0.1")
@@ -348,7 +349,7 @@ class Handler(BaseHTTPRequestHandler):
             if self._path in ("/", "/index.html"):
                 self._send(200, "text/html; charset=utf-8", HTML_PAGE.encode("utf-8"))
             elif self._path == "/health":
-                self._respond_json(200, {"status": "ok", "service": "n3n"})
+                self._respond_json(200, {"status": "ok", "service": "n3n", "rules_sha256": RULES_SHA256})
             else:
                 self._respond_error(404, "NOT_FOUND", "Route not found.")
         except Exception as exc:
@@ -422,7 +423,8 @@ class Handler(BaseHTTPRequestHandler):
 
 def run():
     server = ThreadingHTTPServer((HOST, PORT), Handler)
-    print(f"n3n running at http://{HOST}:{PORT}")
+    logger.info(f"startup service=n3n rules_sha256={RULES_SHA256}")
+    print(f"n3n running at http://{HOST}:{PORT} (rules_sha256={RULES_SHA256})")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

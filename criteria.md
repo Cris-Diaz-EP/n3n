@@ -8,6 +8,7 @@
 ## 2. Requirement Types and Weights
 - `indispensable` (default): `IND_OK` (`1.0`), `IND_TRAD` (`0.8`), `IND_GAP` (`0.0`).
 - `additional`: `ADD_OK` (`0.2`), `ADD_GAP` (`0.0`).
+- Note: `ADD_OK` (`0.2`) is reference-only and is not included in `indispensable_score` calculation in `runner.py` (only `IND_OK`, `IND_TRAD`, and `IND_GAP` are scored).
 - `noise`: `NOISE` (`0.0`) for non-technical noise or unverified terms.
 
 ## 3. Verdicts and Thresholds

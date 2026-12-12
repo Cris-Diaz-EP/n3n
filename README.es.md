@@ -9,6 +9,19 @@ Motor de evaluación determinista con interfaz web local y API HTTP ligera, dise
 > 2. [Errores y Mejoras](./docs/ERRORS_AND_IMPROVEMENTS.md)
 > 3. [Pruebas y Mediciones](./docs/TESTS_AND_MEASUREMENTS.md)
 
+## Propósito y ejemplo
+
+`n3n` evalúa evidencia declarada frente a requisitos técnicos estructurados bajo límites deterministas estrictos (`MAX_DEPTH = 3`), rechazando cargas malformadas antes de puntuar (*fail-closed*) y derivando traducciones parciales o brechas ambiguas a supervisión humana (`HITL`).
+
+Ejecuta el caso de ejemplo incluido (`examples/sample_case.json`):
+
+```bash
+python runner.py --case examples/sample_case.json --criteria criteria.md
+```
+
+
+Salida verificada (`examples/sample_report.json`): `status = REQUIRES_HITL`, `indispensable_score = 3.4/5`, `step_cost = 3`.
+
 ## Requisitos
 - Python 3.10 o superior (utiliza únicamente la biblioteca estándar de Python).
 - Git (opcional, para clonar y actualizar el repositorio).
