@@ -17,12 +17,12 @@ PESOS = {
 TIPOS_VALIDOS = {"indispensable", "adicional", "ruido"}
 
 EQUIVALENCIAS_VALIDAS = {
-    "diseno de sistemas agenticos": "orquestacion modular de skills / flujos con validacion",
-    "workflow orchestration": "orquestacion modular de skills / flujos con validacion",
+    "diseno de sistemas agenticos": "modular skill / workflow orchestration with validation",
+    "workflow orchestration": "modular skill / workflow orchestration with validation",
     "agentic systems design": "modular skill / workflow orchestration with validation",
-    "seguridad y proteccion de datos en ia": "enmascaramiento local de datos + reglas de bloqueo",
+    "seguridad y proteccion de datos en ia": "local data masking + blocking rules",
     "ai data security and protection": "local data masking + blocking rules",
-    "evaluacion y depuracion de llms (evals)": "pruebas de estres, control de fallos y bitacoras de salida",
+    "evaluacion y depuracion de llms (evals)": "stress testing, failure controls, and output logs",
     "llm evaluation and debugging (evals)": "stress testing, failure controls, and output logs",
 }
 
