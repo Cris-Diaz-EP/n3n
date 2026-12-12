@@ -1,16 +1,27 @@
 {
-  "valid_equivalences": {
-    "agentic systems design": "modular skill / workflow orchestration with validation",
-    "workflow orchestration": "modular skill / workflow orchestration with validation",
-    "ai data security and protection": "local data masking + blocking rules",
-    "llm evaluation and debugging (evals)": "stress testing, failure controls, and output logs"
+  "schema_version": 1,
+  "max_depth": 3,
+  "weights": {
+    "IND_TRAD": 0.8
   },
-  "prohibited_equivalences": [
-    "mcp server implementation",
-    "vector databases / rag",
-    "rag",
-    "mcp"
-  ],
+  "thresholds": {
+    "noise_fail_below": 50.0,
+    "approve_at_or_above": 75.0
+  },
+  "equivalences": {
+    "valid": {
+      "agentic systems design": "modular skill / workflow orchestration with validation",
+      "workflow orchestration": "modular skill / workflow orchestration with validation",
+      "ai data security and protection": "local data masking + blocking rules",
+      "llm evaluation and debugging (evals)": "stress testing, failure controls, and output logs"
+    },
+    "prohibited": [
+      "mcp server implementation",
+      "vector databases / rag",
+      "rag",
+      "mcp"
+    ]
+  },
   "noise_keywords": [
     "proactive",
     "passion",

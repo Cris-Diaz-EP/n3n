@@ -3,9 +3,12 @@ import hashlib
 import json
 import sys
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 MAX_DEPTH = 3
+MAX_RULES_BYTES = 65536
+MAX_RULE_ENTRIES = 128
 
 WEIGHTS = {
     "IND_OK": 1.0,
@@ -17,79 +20,179 @@ WEIGHTS = {
 }
 
 VALID_TYPES = {"indispensable", "additional", "noise"}
+VALID_ROOT_KEYS = {"evidence", "requirements"}
+VALID_REQUIREMENT_KEYS = {"type", "requirement", "evidence", "via_translation", "highlight_noise"}
 
-VALID_EQUIVALENCES = {
-    "agentic systems design": "modular skill / workflow orchestration with validation",
-    "workflow orchestration": "modular skill / workflow orchestration with validation",
-    "ai data security and protection": "local data masking + blocking rules",
-    "llm evaluation and debugging (evals)": "stress testing, failure controls, and output logs",
+REQUIRED_RULES_ROOT_KEYS = {
+    "schema_version",
+    "max_depth",
+    "weights",
+    "thresholds",
+    "equivalences",
+    "noise_keywords",
 }
+REQUIRED_WEIGHT_KEYS = {"IND_TRAD"}
+REQUIRED_THRESHOLD_KEYS = {"noise_fail_below", "approve_at_or_above"}
+REQUIRED_EQUIVALENCE_KEYS = {"valid", "prohibited"}
 
-PROHIBITED_EQUIVALENCES = {
-    "mcp server implementation",
-    "vector databases / rag",
-    "rag",
-    "mcp",
-}
-
-NOISE_KEYWORDS = {
-    "proactive",
-    "passion",
-    "dynamic environment",
-}
+DEFAULT_RULES_PATH = Path(__file__).resolve().parent / "rules.json"
 
 
 def normalize(text: str) -> str:
     return " ".join(text.lower().strip().split())
 
 
-VALID_ROOT_KEYS = {"evidence", "requirements"}
-VALID_REQUIREMENT_KEYS = {"type", "requirement", "evidence", "via_translation", "highlight_noise"}
+def is_canonical_normalized(text: str) -> bool:
+    return isinstance(text, str) and len(text) > 0 and text == normalize(text)
 
 
-def validate_input(case: object) -> str | None:
-    """Fail-closed structural validation. Returns an error message or None if valid."""
+def _is_number(val: Any) -> bool:
+    return isinstance(val, (int, float)) and not isinstance(val, bool)
+
+
+def validate_input(case: Any) -> str | None:
     if not isinstance(case, dict):
-        return "JSON root must be an object."
+        return "Input payload must be a JSON object."
 
-    if "evidence" not in case or "requirements" not in case:
-        return 'JSON must include "evidence" and "requirements" keys.'
+    unknown_root = set(case.keys()) - VALID_ROOT_KEYS
+    if unknown_root:
+        return f"Fail-closed: unknown root fields: {sorted(unknown_root)}"
 
-    unknown_keys = set(case.keys()) - VALID_ROOT_KEYS
-    if unknown_keys:
-        return "Unrecognized keys in JSON root (rejected by fail-closed policy)."
+    if "evidence" not in case or not isinstance(case["evidence"], list):
+        return "Field 'evidence' is required and must be a list."
 
-    evidence_list = case.get("evidence")
-    requirements = case.get("requirements")
+    if not all(isinstance(item, str) for item in case["evidence"]):
+        return "All items in 'evidence' must be strings."
 
-    if not isinstance(evidence_list, list) or not all(
-        isinstance(item, str) for item in evidence_list
-    ):
-        return '"evidence" must be a list of strings.'
+    if "requirements" not in case or not isinstance(case["requirements"], list):
+        return "Field 'requirements' is required and must be a list."
 
-    if not isinstance(requirements, list):
-        return '"requirements" must be a list.'
+    for idx, req in enumerate(case["requirements"]):
+        if not isinstance(req, dict):
+            return f"Requirement at index {idx} must be an object."
 
-    for index, item in enumerate(requirements):
-        if not isinstance(item, dict):
-            return f"Requirement {index + 1} must be an object."
+        unknown_req = set(req.keys()) - VALID_REQUIREMENT_KEYS
+        if unknown_req:
+            return f"Fail-closed: requirement at index {idx} has unknown fields: {sorted(unknown_req)}"
 
-        unknown_req_keys = set(item.keys()) - VALID_REQUIREMENT_KEYS
-        if unknown_req_keys:
-            return f"Requirement {index + 1} contains unrecognized keys (rejected by fail-closed policy)."
+        req_type = req.get("type", "indispensable")
+        if not isinstance(req_type, str) or req_type.lower().strip() not in VALID_TYPES:
+            return f"Requirement at index {idx} has invalid 'type'."
 
-        for field in ("type", "requirement", "evidence"):
-            if field in item and not isinstance(item[field], str):
-                return f'Field "{field}" in requirement {index + 1} must be a string.'
+        if "requirement" not in req or not isinstance(req["requirement"], str) or not req["requirement"].strip():
+            return f"Requirement at index {idx} requires a non-empty 'requirement' string."
 
-        if "type" in item and item["type"].lower().strip() not in VALID_TYPES:
-            return f'Field "type" in requirement {index + 1} must be one of: indispensable, additional, noise.'
+        if "evidence" in req and req["evidence"] is not None and not isinstance(req["evidence"], str):
+            return f"Requirement at index {idx} field 'evidence' must be a string."
 
-        for field in ("via_translation", "highlight_noise"):
-            if field in item and not isinstance(item[field], bool):
-                return f'Field "{field}" in requirement {index + 1} must be a boolean.'
+        if "via_translation" in req and not isinstance(req["via_translation"], bool):
+            return f"Requirement at index {idx} field 'via_translation' must be a boolean."
+
+        if "highlight_noise" in req and not isinstance(req["highlight_noise"], bool):
+            return f"Requirement at index {idx} field 'highlight_noise' must be a boolean."
 
     return None
+
+
+def load_rules(rules_path: Path = DEFAULT_RULES_PATH) -> tuple[dict[str, Any], str]:
+    target = Path(rules_path)
+    if not target.exists() or not target.is_file():
+        raise FileNotFoundError(f"Rules file not found: {target}")
+
+    raw_bytes = target.read_bytes()
+    if len(raw_bytes) > MAX_RULES_BYTES:
+        raise ValueError(f"Rules file exceeds maximum size ({MAX_RULES_BYTES} bytes).")
+    if raw_bytes.startswith(b"\xef\xbb\xbf"):
+        raise ValueError("Rules file must be UTF-8 without BOM (fail-closed).")
+
+    sha256_hex = hashlib.sha256(raw_bytes).hexdigest()
+
+    try:
+        payload = json.loads(raw_bytes.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Invalid rules JSON/UTF-8: {exc}") from exc
+
+    if not isinstance(payload, dict):
+        raise ValueError("Rules root must be a JSON object.")
+    if set(payload.keys()) != REQUIRED_RULES_ROOT_KEYS:
+        raise ValueError("Rules root keys mismatch.")
+
+    if type(payload["schema_version"]) is not int or payload["schema_version"] != 1:
+        raise ValueError("schema_version must be integer 1.")
+
+    if type(payload["max_depth"]) is not int or payload["max_depth"] != MAX_DEPTH:
+        raise ValueError(f"max_depth must equal {MAX_DEPTH}.")
+
+    weights = payload["weights"]
+    if not isinstance(weights, dict) or set(weights.keys()) != REQUIRED_WEIGHT_KEYS:
+        raise ValueError("weights must contain exact key IND_TRAD.")
+    ind_trad = weights["IND_TRAD"]
+    if not _is_number(ind_trad) or not (0.0 < float(ind_trad) < 1.0):
+        raise ValueError("IND_TRAD weight must be strictly between 0 and 1.")
+
+    thresholds = payload["thresholds"]
+    if not isinstance(thresholds, dict) or set(thresholds.keys()) != REQUIRED_THRESHOLD_KEYS:
+        raise ValueError("thresholds must contain exact keys noise_fail_below and approve_at_or_above.")
+    low_t = thresholds["noise_fail_below"]
+    high_t = thresholds["approve_at_or_above"]
+    if not _is_number(low_t) or not _is_number(high_t):
+        raise ValueError("thresholds values must be numeric.")
+    low_f = float(low_t)
+    high_f = float(high_t)
+    if not (0.0 < low_f < high_f <= 100.0):
+        raise ValueError("thresholds must satisfy 0 < noise_fail_below < approve_at_or_above <= 100.")
+
+    equiv = payload["equivalences"]
+    if not isinstance(equiv, dict) or set(equiv.keys()) != REQUIRED_EQUIVALENCE_KEYS:
+        raise ValueError("equivalences must contain exact keys valid and prohibited.")
+
+    valid_raw = equiv["valid"]
+    prohibited_raw = equiv["prohibited"]
+    noise_raw = payload["noise_keywords"]
+
+    if not isinstance(valid_raw, dict) or len(valid_raw) > MAX_RULE_ENTRIES:
+        raise ValueError("equivalences.valid must be a bounded object.")
+    if not isinstance(prohibited_raw, list) or len(prohibited_raw) > MAX_RULE_ENTRIES:
+        raise ValueError("equivalences.prohibited must be a bounded list.")
+    if not isinstance(noise_raw, list) or len(noise_raw) > MAX_RULE_ENTRIES:
+        raise ValueError("noise_keywords must be a bounded list.")
+
+    valid_norm: dict[str, str] = {}
+    for k, v in valid_raw.items():
+        if not is_canonical_normalized(k) or not isinstance(v, str) or not v.strip():
+            raise ValueError("equivalences.valid keys must be normalized non-empty strings and values non-empty strings.")
+        valid_norm[k] = normalize(v)
+
+    prohibited_set: set[str] = set()
+    for item in prohibited_raw:
+        if not is_canonical_normalized(item):
+            raise ValueError("equivalences.prohibited entries must be normalized non-empty strings.")
+        prohibited_set.add(item)
+
+    if set(valid_norm.keys()) & prohibited_set:
+        raise ValueError("equivalences.valid and equivalences.prohibited must not overlap.")
+
+    noise_set: set[str] = set()
+    for kw in noise_raw:
+        if not is_canonical_normalized(kw):
+            raise ValueError("noise_keywords entries must be normalized non-empty strings.")
+        noise_set.add(kw)
+
+    frozen_rules = {
+        "schema_version": 1,
+        "max_depth": MAX_DEPTH,
+        "weights": MappingProxyType({"IND_TRAD": float(ind_trad)}),
+        "thresholds": MappingProxyType({"noise_fail_below": low_f, "approve_at_or_above": high_f}),
+        "valid_equivalences": MappingProxyType(valid_norm),
+        "prohibited_equivalences": frozenset(prohibited_set),
+        "noise_keywords": frozenset(noise_set),
+    }
+    return frozen_rules, sha256_hex
+
+
+def get_rules_sha256(rules_path: Path = DEFAULT_RULES_PATH) -> str:
+    _, sha256_hex = load_rules(rules_path)
+    return sha256_hex
 
 
 def validate_criteria(criteria_path: Path) -> str:
@@ -101,45 +204,11 @@ def validate_criteria(criteria_path: Path) -> str:
     return content
 
 
-DEFAULT_RULES_PATH = Path(__file__).resolve().parent / "rules.json"
-REQUIRED_RULE_KEYS = {"valid_equivalences", "prohibited_equivalences", "noise_keywords"}
-
-
-def load_rules(rules_path: Path = DEFAULT_RULES_PATH) -> tuple[dict[str, object], str]:
-    if not rules_path.exists():
-        raise FileNotFoundError(f"Rules file not found: {rules_path}")
-    raw_bytes = rules_path.read_bytes()
-    if raw_bytes.startswith(b"\xef\xbb\xbf"):
-        raise ValueError("Rules file must be UTF-8 without BOM (rejected by fail-closed policy).")
-    sha256_hex = hashlib.sha256(raw_bytes).hexdigest()
-    payload = json.loads(raw_bytes.decode("utf-8"))
-    if not isinstance(payload, dict):
-        raise ValueError("Rules JSON root must be an object.")
-    if set(payload.keys()) != REQUIRED_RULE_KEYS:
-        raise ValueError("Rules JSON must contain exact keys: valid_equivalences, prohibited_equivalences, noise_keywords.")
-    ve = payload["valid_equivalences"]
-    pe = payload["prohibited_equivalences"]
-    nk = payload["noise_keywords"]
-    if not isinstance(ve, dict) or not all(isinstance(k, str) and isinstance(v, str) and k.strip() and v.strip() for k, v in ve.items()):
-        raise ValueError("valid_equivalences must map non-empty strings to non-empty strings.")
-    if not isinstance(pe, list) or not all(isinstance(x, str) and x.strip() for x in pe):
-        raise ValueError("prohibited_equivalences must be a list of non-empty strings.")
-    if not isinstance(nk, list) or not all(isinstance(x, str) and x.strip() for x in nk):
-        raise ValueError("noise_keywords must be a list of non-empty strings.")
-    normalized_rules = {
-        "valid_equivalences": {normalize(k): normalize(v) for k, v in ve.items()},
-        "prohibited_equivalences": {normalize(x) for x in pe},
-        "noise_keywords": {normalize(x) for x in nk},
-    }
-    return normalized_rules, sha256_hex
-
-
-def get_rules_sha256(rules_path: Path = DEFAULT_RULES_PATH) -> str:
-    _, sha256_hex = load_rules(rules_path)
-    return sha256_hex
-
-
-def classify_requirement(item: dict[str, Any], evidence_set: set[str], rules: dict[str, Any] | None = None) -> tuple[str, str]:
+def classify_requirement(
+    item: dict[str, Any],
+    evidence_set: set[str],
+    rules: dict[str, Any] | None = None,
+) -> tuple[str, str]:
     active_rules = rules if rules is not None else load_rules()[0]
     req_type = item.get("type", "indispensable").lower().strip()
     requirement = item.get("requirement", "").strip()
@@ -165,11 +234,20 @@ def classify_requirement(item: dict[str, Any], evidence_set: set[str], rules: di
     return "IND_GAP", f"Real gap in {requirement} (no declared evidence)"
 
 
-def run_audit(case: dict[str, Any], criteria_path: Path) -> dict[str, Any]:
+def run_audit(
+    case: dict[str, Any],
+    criteria_path: Path,
+    rules: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     input_error = validate_input(case)
     if input_error:
         raise ValueError(input_error)
     validate_criteria(criteria_path)
+
+    active_rules = rules if rules is not None else load_rules()[0]
+    ind_trad_weight = float(active_rules["weights"]["IND_TRAD"])
+    low_threshold = float(active_rules["thresholds"]["noise_fail_below"])
+    high_threshold = float(active_rules["thresholds"]["approve_at_or_above"])
 
     steps = 1
     declared_evidence = {normalize(e) for e in case.get("evidence", [])}
@@ -183,11 +261,13 @@ def run_audit(case: dict[str, Any], criteria_path: Path) -> dict[str, Any]:
     findings: list[str] = []
 
     for item in requirements:
-        code, message = classify_requirement(item, declared_evidence)
+        code, message = classify_requirement(item, declared_evidence, rules=active_rules)
         if code in {"IND_OK", "IND_TRAD", "IND_GAP"}:
             total_indispensable += 1
-            indispensable_score += WEIGHTS[code]
-            if code == "IND_TRAD":
+            if code == "IND_OK":
+                indispensable_score += 1.0
+            elif code == "IND_TRAD":
+                indispensable_score += ind_trad_weight
                 has_translation = True
                 findings.append(message)
             elif code == "IND_GAP":
@@ -204,10 +284,10 @@ def run_audit(case: dict[str, Any], criteria_path: Path) -> dict[str, Any]:
     if total_indispensable == 0:
         status = "REQUIRES_HITL"
         action = "No indispensable requirements to score; a human must review the case before proceeding."
-    elif percentage < 50.0:
+    elif percentage < low_threshold:
         status = "NOISE_FAIL"
-        action = "Discard or revise the case because verified indispensable evidence is below the 50% threshold."
-    elif percentage >= 75.0 and not has_critical_gap and not has_translation:
+        action = f"Discard or revise the case because verified indispensable evidence is below the {low_threshold:g}% threshold."
+    elif percentage >= high_threshold and not has_critical_gap and not has_translation:
         status = "APPROVED"
         action = "Proceed with verified evidence without additional adjustments."
     else:
@@ -229,12 +309,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Minimal deterministic evaluator n3n (MAX_DEPTH = 3)")
     parser.add_argument("--case", type=Path, required=True, help="Path to input JSON")
     parser.add_argument("--criteria", type=Path, default=Path("criteria.md"))
+    parser.add_argument("--rules", type=Path, default=DEFAULT_RULES_PATH, help="Path to rules.json")
     parser.add_argument("--output", type=Path, default=None, help="Optional path to save report.json")
     args = parser.parse_args()
 
     try:
+        loaded_rules, _ = load_rules(args.rules)
         case_data = json.loads(args.case.read_text(encoding="utf-8"))
-        report = run_audit(case_data, args.criteria)
+        report = run_audit(case_data, args.criteria, rules=loaded_rules)
     except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
         print(f"n3n error: {type(exc).__name__}: {exc}", file=sys.stderr)
         sys.exit(2)
@@ -242,7 +324,7 @@ def main() -> None:
 
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(output_json + "\n", encoding="utf-8")
+        args.output.write_text(output_json + chr(10), encoding="utf-8")
 
     print(output_json)
 

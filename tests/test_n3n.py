@@ -572,10 +572,13 @@ class TestRulesFailClosedAndSha256(unittest.TestCase):
         self.assertEqual(sha_hex, runner.get_rules_sha256(rules_path))
         self.assertIn("mcp", rules["prohibited_equivalences"])
         self.assertIn("passion", rules["noise_keywords"])
+        self.assertEqual(rules["thresholds"]["approve_at_or_above"], 75.0)
 
-    def test_load_rules_rejects_missing_bom_invalid_json_and_bad_keys(self):
+    def test_load_rules_rejects_invalid_cases(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
+            base_valid = json.loads((Path(__file__).resolve().parent.parent / "rules.json").read_text(encoding="utf-8"))
+
             missing = tmp_path / "missing.json"
             with self.assertRaises(FileNotFoundError):
                 runner.load_rules(missing)
@@ -590,10 +593,59 @@ class TestRulesFailClosedAndSha256(unittest.TestCase):
             with self.assertRaises(ValueError):
                 runner.load_rules(bad_json)
 
-            bad_keys = tmp_path / "bad_keys.json"
-            bad_keys.write_bytes(b'{"valid_equivalences": {}}')
+            bad_depth = dict(base_valid, max_depth=5)
+            p_depth = tmp_path / "bad_depth.json"
+            p_depth.write_bytes(json.dumps(bad_depth).encode("utf-8"))
             with self.assertRaises(ValueError):
-                runner.load_rules(bad_keys)
+                runner.load_rules(p_depth)
+
+            bad_thresh = dict(base_valid, thresholds={"noise_fail_below": 80.0, "approve_at_or_above": 50.0})
+            p_thresh = tmp_path / "bad_thresh.json"
+            p_thresh.write_bytes(json.dumps(bad_thresh).encode("utf-8"))
+            with self.assertRaises(ValueError):
+                runner.load_rules(p_thresh)
+
+            overlap_eq = {
+                "valid": {"mcp": "custom"},
+                "prohibited": ["mcp"],
+            }
+            p_overlap = dict(base_valid, equivalences=overlap_eq)
+            f_overlap = tmp_path / "overlap.json"
+            f_overlap.write_bytes(json.dumps(p_overlap).encode("utf-8"))
+            with self.assertRaises(ValueError):
+                runner.load_rules(f_overlap)
+
+            unnorm_noise = dict(base_valid, noise_keywords=["UpperCase Noise"])
+            f_unnorm = tmp_path / "unnorm.json"
+            f_unnorm.write_bytes(json.dumps(unnorm_noise).encode("utf-8"))
+            with self.assertRaises(ValueError):
+                runner.load_rules(f_unnorm)
+
+            oversized = tmp_path / "oversized.json"
+            oversized.write_bytes(b"x" * (runner.MAX_RULES_BYTES + 1))
+            with self.assertRaises(ValueError):
+                runner.load_rules(oversized)
+
+    def test_custom_rules_threshold_and_criteria_consistency(self):
+        root = Path(__file__).resolve().parent.parent
+        criteria_text = (root / "criteria.md").read_text(encoding="utf-8")
+        self.assertIn("MAX_DEPTH = 3", criteria_text)
+        self.assertIn("50.0%", criteria_text)
+        self.assertIn("75.0%", criteria_text)
+
+        rules, _ = runner.load_rules(root / "rules.json")
+        strict_rules = dict(rules, thresholds={"noise_fail_below": 60.0, "approve_at_or_above": 75.0})
+        case = {
+            "evidence": ["ev1"],
+            "requirements": [
+                {"type": "indispensable", "requirement": "R1", "evidence": "ev1"},
+                {"type": "indispensable", "requirement": "R2", "evidence": "ev_missing"},
+            ],
+        }
+        res_base = runner.run_audit(case, root / "criteria.md", rules=rules)
+        res_strict = runner.run_audit(case, root / "criteria.md", rules=strict_rules)
+        self.assertEqual(res_base["status"], "REQUIRES_HITL")
+        self.assertEqual(res_strict["status"], "NOISE_FAIL")
 
     def test_health_exposes_rules_sha256_and_startup_logs_it(self):
         srv = app.ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
@@ -617,6 +669,8 @@ class TestRulesFailClosedAndSha256(unittest.TestCase):
         self.assertEqual(len(payload.get("rules_sha256", "")), 64)
         app_src = (Path(__file__).resolve().parent.parent / "app.py").read_text(encoding="utf-8")
         self.assertIn("rules_sha256={RULES_SHA256}", app_src)
+
+
 
 if __name__ == "__main__":
     unittest.main()

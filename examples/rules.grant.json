@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "max_depth": 3,
+  "weights": {
+    "IND_TRAD": 0.8
+  },
+  "thresholds": {
+    "noise_fail_below": 50.0,
+    "approve_at_or_above": 75.0
+  },
+  "equivalences": {
+    "valid": {
+      "deterministic audit pipeline": "reproducible rule evaluation with fixed cutoff",
+      "api schema validation": "strict payload and header verification"
+    },
+    "prohibited": [
+      "unverified external scraping",
+      "opaque black-box scoring"
+    ]
+  },
+  "noise_keywords": [
+    "visionary",
+    "synergy",
+    "fast-paced"
+  ]
+}

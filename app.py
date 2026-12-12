@@ -6,10 +6,11 @@ import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from runner import get_rules_sha256, run_audit, validate_input
+from runner import load_rules, run_audit, validate_input
 
 BASE_DIR = Path(__file__).resolve().parent
-RULES_SHA256 = get_rules_sha256(BASE_DIR / "rules.json")
+RULES_PATH = Path(os.environ.get("N3N_RULES", str(BASE_DIR / "rules.json")))
+ACTIVE_RULES, RULES_SHA256 = load_rules(RULES_PATH)
 CRITERIA_PATH = BASE_DIR / "criteria.md"
 PORT = int(os.environ.get("N3N_PORT", "8765"))
 HOST = os.environ.get("N3N_HOST", "127.0.0.1")
@@ -334,7 +335,7 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         try:
-            report = run_audit(case_data, CRITERIA_PATH)
+            report = run_audit(case_data, CRITERIA_PATH, rules=ACTIVE_RULES)
         except Exception as exc:
             self._respond_error(500, "INTERNAL_ERROR", "Could not complete evaluation due to an internal error.")
             self._log_operation(request_id, path, 500, start, exception_type=type(exc).__name__)
