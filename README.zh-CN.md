@@ -1,4 +1,4 @@
-﻿# n3n — 说明指南
+# n3n — 说明指南
 
 🌐 *语言 / Languages:* [English](README.md) | [Español](README.es.md) | [简体中文](README.zh-CN.md)
 
@@ -65,7 +65,7 @@
 - `app.py`：本地 HTTP 服务、网页界面、输入校验与运行日志（`v1.1`）。
 - `runner.py`：确定性评估引擎（`MAX_DEPTH = 3`）。
 - `criteria.md`：评估规则与准则。
-- `examples/reporte_ejemplo.json`：评估报告输出示例。
+- `examples/sample_report.json`：评估报告输出示例。
 - `tests/test_n3n.py`：单元测试套件（通过 `unittest` 运行 `30` 项测试）。
 
 ## 运行测试

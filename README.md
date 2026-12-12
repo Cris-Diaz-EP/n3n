@@ -1,4 +1,4 @@
-﻿# n3n
+# n3n
 
 🌐 *Languages:* [English](README.md) | [Español](README.es.md) | [简体中文](README.zh-CN.md)
 
@@ -65,7 +65,7 @@ Evaluates a structured payload against `criteria.md` via `runner.py`.
 - `app.py`: Local HTTP server, web UI, input validation, and operational logging (`v1.1`).
 - `runner.py`: Deterministic evaluation engine (`MAX_DEPTH = 3`).
 - `criteria.md`: Evaluation rules and criteria.
-- `examples/reporte_ejemplo.json`: Sample evaluation report output.
+- `examples/sample_report.json`: Sample evaluation report output.
 - `tests/test_n3n.py`: Unit test suite (`30` tests via `unittest`).
 
 ## Tests

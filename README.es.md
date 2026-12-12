@@ -1,4 +1,4 @@
-﻿# n3n — Guía Explicativa
+# n3n — Guía Explicativa
 
 🌐 *Idiomas:* [English](README.md) | [Español](README.es.md) | [简体中文](README.zh-CN.md)
 
@@ -65,7 +65,7 @@ Evalúa un *payload* estructurado frente a `criteria.md` mediante `runner.py`.
 - `app.py`: Servidor HTTP local, interfaz web, validación de entrada y logging operativo (`v1.1`).
 - `runner.py`: Motor de evaluación determinista (`MAX_DEPTH = 3`).
 - `criteria.md`: Reglas y criterios de evaluación.
-- `examples/reporte_ejemplo.json`: Ejemplo de reporte de evaluación generado.
+- `examples/sample_report.json`: Ejemplo de reporte de evaluación generado.
 - `tests/test_n3n.py`: Suite de pruebas unitarias (`30` pruebas con `unittest`).
 
 ## Pruebas
