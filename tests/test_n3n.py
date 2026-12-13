@@ -737,6 +737,13 @@ class TestRulesAndExamplesIntegrity(unittest.TestCase):
         self.assertEqual(runner.run_audit(case, criteria, rules=default_rules)["status"], "APPROVED")
         self.assertEqual(runner.run_audit(case, criteria, rules=grant_rules)["status"], "REQUIRES_HITL")
 
+    def test_noise_fail_example_matches_real_output(self):
+        criteria = self.ROOT / "criteria.md"
+        rules, _ = runner.load_rules(self.ROOT / "rules.json")
+        report = runner.run_audit(self._load("examples/sample_case.noise_fail.json"), criteria, rules=rules)
+        self.assertEqual(report["status"], "NOISE_FAIL")
+        self.assertEqual(report, self._load("examples/sample_report.noise_fail.json"))
+
     def test_noise_and_prohibited_match_whole_phrase_only(self):
         criteria = self.ROOT / "criteria.md"
         case = {

@@ -173,7 +173,7 @@ curl.exe -X POST [http://127.0.0.1:8765/evaluate](http://127.0.0.1:8765/evaluate
 | `runner.py` | Deterministic evaluation engine, rules loader, and `validate_input` (`MAX_DEPTH = 3`) |
 | `rules.json` | Default executable rules (weights, thresholds, equivalences, noise keywords) |
 | `criteria.md` | Human-readable evaluation criteria (defaults kept in sync with `rules.json` by a test) |
-| `examples/` | `sample_case.json` + `sample_report.json` (default rules); `sample_case.grant.json` + `rules.grant.json` + `sample_report.grant.json` (call-specific rules) |
+| `examples/` | `sample_case.json` (`REQUIRES_HITL`), `sample_case.grant.json` (`APPROVED` / `REQUIRES_HITL`), and `sample_case.noise_fail.json` (`NOISE_FAIL`) with their expected reports |
 | `tests/test_n3n.py` | Unit test suite (`unittest`) |
 | `docs/` | `EXPLANATORY_GUIDE.md`, `ERRORS_AND_IMPROVEMENTS.md`, `TESTS_AND_MEASUREMENTS.md` |
 | `.github/workflows/tests.yml` | CI: Ubuntu and Windows, Python `3.10` and `3.12` |

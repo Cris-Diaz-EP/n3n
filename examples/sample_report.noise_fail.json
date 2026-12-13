@@ -1,0 +1,11 @@
+{
+  "status": "NOISE_FAIL",
+  "indispensable_score": "1/3",
+  "critical_findings": [
+    "Real gap in Automated tests (no declared evidence)",
+    "Real gap in Input validation that rejects malformed data (no declared evidence)",
+    "Noise or non-technical item discarded: Passion for innovation"
+  ],
+  "step_cost": 3,
+  "suggested_action": "Discard or revise the case because verified indispensable evidence is below the 50% threshold."
+}

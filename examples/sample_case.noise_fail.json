@@ -1,0 +1,27 @@
+{
+  "evidence": [
+    "README documents GET /health and POST /evaluate"
+  ],
+  "requirements": [
+    {
+      "type": "indispensable",
+      "requirement": "Public API with documented endpoints",
+      "evidence": "README documents GET /health and POST /evaluate"
+    },
+    {
+      "type": "indispensable",
+      "requirement": "Automated tests",
+      "evidence": ""
+    },
+    {
+      "type": "indispensable",
+      "requirement": "Input validation that rejects malformed data",
+      "evidence": ""
+    },
+    {
+      "type": "noise",
+      "requirement": "Passion for innovation",
+      "highlight_noise": true
+    }
+  ]
+}
