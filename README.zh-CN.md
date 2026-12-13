@@ -87,7 +87,7 @@ python -m unittest discover -s tests -v
 **Cris Díaz**
 *（在技术与开发环境中标识为 **Cris-Diaz-EP**）*
 
-- **GitHub：** [@Cris-Diaz-EP](https://github.com/Cris-Diaz-EP)
+
 - **直接联系：** [azimut.protocol@proton.me](mailto:azimut.protocol@proton.me)
 
 ## 许可证
