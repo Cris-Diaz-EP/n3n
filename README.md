@@ -196,7 +196,7 @@ Created and maintained by:
 
 **Cris Díaz**
 *(Identified as **Cris-Diaz-EP** in technical and development contexts)*
-- **GitHub:** [https://github.com/Cris-Diaz-EP](https://github.com/Cris-Diaz-EP)
+
 - **Direct contact:** [azimut.protocol@proton.me](mailto:azimut.protocol@proton.me)
 
 ## License
