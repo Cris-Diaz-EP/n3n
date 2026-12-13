@@ -214,7 +214,8 @@ def classify_requirement(
     req_type = item.get("type", "indispensable").lower().strip()
     requirement = item.get("requirement", "").strip()
     req_norm = normalize(requirement)
-    evidence = normalize(item.get("evidence", ""))
+    raw_ev = item.get("evidence", "")
+    evidence = normalize(raw_ev if isinstance(raw_ev, str) else "")
 
     if req_type == "noise" or req_norm in active_rules["noise_keywords"]:
         return "NOISE", f"Noise or non-technical item discarded: {requirement}"

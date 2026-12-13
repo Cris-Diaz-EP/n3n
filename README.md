@@ -24,7 +24,7 @@ It never approves ambiguous cases on its own: those return `REQUIRES_HITL` for a
 Requires Python 3.10+ and the standard library only (no dependencies).
 
 ```bash
-git clone [https://github.com/Cris-Diaz-EP/n3n.git](https://github.com/Cris-Diaz-EP/n3n.git)
+git clone https://github.com/Cris-Diaz-EP/n3n.git
 cd n3n
 python runner.py --case examples/sample_case.json
 ```
@@ -138,12 +138,12 @@ Evaluates a structured payload via `runner.py` with the active rules.
 
 ```bash
 # Linux / macOS
-curl -X POST [http://127.0.0.1:8765/evaluate](http://127.0.0.1:8765/evaluate) -H "Content-Type: application/json" --data-binary @examples/sample_case.json
+curl -X POST http://127.0.0.1:8765/evaluate -H "Content-Type: application/json" --data-binary @examples/sample_case.json
 ```
 
 ```powershell
 # Windows PowerShell (use curl.exe: "curl" is an alias of Invoke-WebRequest)
-curl.exe -X POST [http://127.0.0.1:8765/evaluate](http://127.0.0.1:8765/evaluate) -H "Content-Type: application/json" --data-binary "@examples/sample_case.json"
+curl.exe -X POST http://127.0.0.1:8765/evaluate -H "Content-Type: application/json" --data-binary "@examples/sample_case.json"
 ```
 
 ## Human-in-the-Loop (`HITL`) Oversight

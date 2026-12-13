@@ -83,7 +83,7 @@ Evalúa un *payload* estructurado frente a `criteria.md` mediante `runner.py`.
 - `runner.py`: Motor de evaluación determinista (`MAX_DEPTH = 3`).
 - `criteria.md`: Reglas y criterios de evaluación.
 - `examples/sample_report.json`: Ejemplo de reporte de evaluación generado.
-- `tests/test_n3n.py`: Suite de pruebas unitarias (`43` pruebas con `unittest`).
+- `tests/test_n3n.py`: Suite de pruebas unitarias (`44` pruebas con `unittest`).
 
 ## Pruebas
 ```bash
