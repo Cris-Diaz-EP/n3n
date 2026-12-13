@@ -6,9 +6,11 @@
 - **HITL:** Ambiguous evidence, partial translations, or capability gaps route to `REQUIRES_HITL`; final decisions remain human.
 
 ## 2. Requirement Types and Weights
+> The numbers in sections 2 and 3 are the **defaults** shipped in `rules.json`; `rules.json` is the executable source (see README). A unit test keeps both in sync.
+
 - `indispensable` (default): `IND_OK` (`1.0`), `IND_TRAD` (`0.8`), `IND_GAP` (`0.0`).
 - `additional`: `ADD_OK` (`0.2`), `ADD_GAP` (`0.0`).
-- Note: `ADD_OK` (`0.2`) is reference-only and is not included in `indispensable_score` calculation in `runner.py` (only `IND_OK`, `IND_TRAD`, and `IND_GAP` are scored).
+- Note: `ADD_OK` (`0.2`) is reference-only and is not included in `indispensable_score` (only `IND_OK`, `IND_TRAD`, and `IND_GAP` are scored); only `IND_TRAD` is configurable in `rules.json`.
 - `noise`: `NOISE` (`0.0`) for non-technical noise or unverified terms.
 
 ## 3. Verdicts and Thresholds

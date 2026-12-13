@@ -1,5 +1,9 @@
 # n3n — 说明指南
 
+[![Unit Tests](https://github.com/Cris-Diaz-EP/n3n/actions/workflows/tests.yml/badge.svg)](https://github.com/Cris-Diaz-EP/n3n/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
+
 🌐 *语言 / Languages:* [English](README.md) | [Español](README.es.md) | [简体中文](README.zh-CN.md)
 
 确定性评估引擎，配备本地网页界面与轻量级 HTTP API，提供 `fail-closed` 输入校验、安全运行日志以及针对模糊情况的人工介入（`HITL`）监督。
@@ -66,7 +70,7 @@
 - `runner.py`：确定性评估引擎（`MAX_DEPTH = 3`）。
 - `criteria.md`：评估规则与准则。
 - `examples/sample_report.json`：评估报告输出示例。
-- `tests/test_n3n.py`：单元测试套件（通过 `unittest` 运行 `30` 项测试）。
+- `tests/test_n3n.py`：单元测试套件（通过 `unittest` 运行 `43` 项测试）。
 
 ## 运行测试
 ```bash

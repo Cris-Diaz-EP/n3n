@@ -70,5 +70,13 @@ Log of issues, diagnostics, and improvements applied in `n3n` under `fail-closed
 - **Applied improvement:** Documented the operational requirement to supply BOM-free UTF-8 JSON inputs on Windows (`[System.Text.UTF8Encoding]::new($false)` in PowerShell 5.1 or standard UTF-8 editors) rather than weakening strict input decoding.
 - **Verified result:** Confirmed via CLI smoke checks (`APPROVED` on `1/1` and `NOISE_FAIL` on `0/1`, `step_cost: 3`) and `30` passing unit tests (`OK`) on `2026-12-11`.
 
+## Entry #08 - Rules File Hardening and Documentation/Example Integrity
+- **Reference (commit / date):** `docs/contest-ready` / `2026-12-12`
+- **Context:** `app.py`, `runner.py`, `rules.json`, `criteria.md`, READMEs, `docs/`, and `examples/`.
+- **Issue / deviation detected:** (1) `app.py` kept two definitions of `do_POST` and `_do_post_evaluate`; only the later ones ran, but the dead copies logged after responding and could reintroduce the logging race if the live ones were removed; (2) invalid rules at startup ended in a raw traceback; (3) duplicate keys in `rules.json` were silently accepted (last one wins); (4) `WEIGHTS` in `runner.py` was unused and duplicated `IND_TRAD`; (5) READMEs/docs did not describe `rules.json`, `N3N_RULES`, `--rules`, or `rules_sha256`, and test counts disagreed (`30`, `33`, `48` historical); (6) `README.es.md` showed `?` in place of accented letters in one paragraph; (7) the `criteria.md` consistency test only searched for literal text and did not compare values with `rules.json`; (8) the `grant` ruleset example did not change any verdict.
+- **Root cause:** Merge leftovers and documentation lagging behind the rules-file feature; weak guards that did not compare documents with executable values.
+- **Applied improvement:** Removed the dead handlers; startup now exits with `n3n error: ...` on invalid rules; the loader rejects duplicate keys (`object_pairs_hook`); removed `WEIGHTS`; documented the rules file, matching semantics (whole phrase), traceability, and known limitations in the three READMEs and the guide; added `examples/sample_case.grant.json` and `examples/sample_report.grant.json` (same case: `APPROVED 4/4` with default rules, `REQUIRES_HITL 3.6/4` with grant rules); added tests that compare `criteria.md` defaults with `rules.json` and the example reports with real engine output; single source for the test count (`TESTS_AND_MEASUREMENTS.md`).
+- **Verified result:** `43` tests passing (`OK`); `15` consecutive runs with `0` failures on `2026-12-12`.
+
 ---
 [<- Back to README](../README.md) | [Previous: Explanatory Guide](./EXPLANATORY_GUIDE.md) | [Next: Tests and Measurements ->](./TESTS_AND_MEASUREMENTS.md)

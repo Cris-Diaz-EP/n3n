@@ -1,5 +1,9 @@
 # n3n
 
+[![Unit Tests](https://github.com/Cris-Diaz-EP/n3n/actions/workflows/tests.yml/badge.svg)](https://github.com/Cris-Diaz-EP/n3n/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
+
 🌐 *Languages:* [English](README.md) | [Español](README.es.md) | [简体中文](README.zh-CN.md)
 
 Deterministic evaluation engine with a local web UI and lightweight HTTP API, featuring `fail-closed` input validation, safe operational logging, and Human-in-the-Loop (`HITL`) oversight for ambiguous cases.
@@ -79,7 +83,7 @@ Evaluates a structured payload against `criteria.md` via `runner.py`.
 - `runner.py`: Deterministic evaluation engine (`MAX_DEPTH = 3`).
 - `criteria.md`: Evaluation rules and criteria.
 - `examples/sample_report.json`: Sample evaluation report output.
-- `tests/test_n3n.py`: Unit test suite (`30` tests via `unittest`).
+- `tests/test_n3n.py`: Unit test suite (`43` tests via `unittest`).
 
 ## Tests
 ```bash

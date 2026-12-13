@@ -672,6 +672,86 @@ class TestRulesFailClosedAndSha256(unittest.TestCase):
 
 
 
+class TestRulesAndExamplesIntegrity(unittest.TestCase):
+    ROOT = Path(__file__).resolve().parent.parent
+
+    def _load(self, name):
+        return json.loads((self.ROOT / name).read_text(encoding="utf-8"))
+
+    def test_load_rules_rejects_duplicate_keys(self):
+        raw = (self.ROOT / "rules.json").read_text(encoding="utf-8")
+        duplicated = raw.replace(
+            '"max_depth": 3,',
+            '"max_depth": 3,' + chr(10) + '  "thresholds": {"noise_fail_below": 1, "approve_at_or_above": 2},',
+            1,
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "dup.json"
+            target.write_text(duplicated, encoding="utf-8")
+            with self.assertRaises(ValueError):
+                runner.load_rules(target)
+
+    def test_app_exits_cleanly_with_invalid_rules(self):
+        import os
+        import subprocess
+        import sys
+        env = dict(os.environ, N3N_RULES=str(self.ROOT / "does-not-exist.json"))
+        proc = subprocess.run(
+            [sys.executable, str(self.ROOT / "app.py")],
+            capture_output=True, text=True, env=env, timeout=15,
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("n3n error", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_criteria_md_defaults_match_rules_json(self):
+        import re
+        text = (self.ROOT / "criteria.md").read_text(encoding="utf-8")
+        rules, _ = runner.load_rules(self.ROOT / "rules.json")
+        trad = re.search(r"`IND_TRAD` \(`([0-9.]+)`\)", text)
+        low = re.search(r"below `([0-9.]+)%`", text)
+        high = re.search(r"`>= ([0-9.]+)%`", text)
+        self.assertTrue(trad and low and high)
+        self.assertEqual(float(trad.group(1)), rules["weights"]["IND_TRAD"])
+        self.assertEqual(float(low.group(1)), rules["thresholds"]["noise_fail_below"])
+        self.assertEqual(float(high.group(1)), rules["thresholds"]["approve_at_or_above"])
+
+    def test_sample_reports_match_real_engine_output(self):
+        criteria = self.ROOT / "criteria.md"
+        default_rules, _ = runner.load_rules(self.ROOT / "rules.json")
+        grant_rules, _ = runner.load_rules(self.ROOT / "examples" / "rules.grant.json")
+        self.assertEqual(
+            runner.run_audit(self._load("examples/sample_case.json"), criteria, rules=default_rules),
+            self._load("examples/sample_report.json"),
+        )
+        self.assertEqual(
+            runner.run_audit(self._load("examples/sample_case.grant.json"), criteria, rules=grant_rules),
+            self._load("examples/sample_report.grant.json"),
+        )
+
+    def test_same_case_different_rules_different_verdict(self):
+        criteria = self.ROOT / "criteria.md"
+        case = self._load("examples/sample_case.grant.json")
+        default_rules, _ = runner.load_rules(self.ROOT / "rules.json")
+        grant_rules, _ = runner.load_rules(self.ROOT / "examples" / "rules.grant.json")
+        self.assertEqual(runner.run_audit(case, criteria, rules=default_rules)["status"], "APPROVED")
+        self.assertEqual(runner.run_audit(case, criteria, rules=grant_rules)["status"], "REQUIRES_HITL")
+
+    def test_noise_and_prohibited_match_whole_phrase_only(self):
+        criteria = self.ROOT / "criteria.md"
+        case = {
+            "evidence": ["a"],
+            "requirements": [
+                {"requirement": "Passion for innovation", "evidence": "a"},
+                {"requirement": "passion", "evidence": "a"},
+                {"requirement": "RAG pipelines in production"},
+            ],
+        }
+        res = runner.run_audit(case, criteria)
+        self.assertEqual(res["indispensable_score"], "1/2")
+        self.assertEqual(len(res["critical_findings"]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
 

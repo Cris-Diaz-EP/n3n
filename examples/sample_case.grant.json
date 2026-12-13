@@ -1,0 +1,30 @@
+{
+  "evidence": [
+    "Fixed-cutoff rule engine with reproducible runs",
+    "Strict payload and header verification",
+    "README documents GET /health and POST /evaluate",
+    "Unit tests in CI on Ubuntu and Windows"
+  ],
+  "requirements": [
+    {
+      "type": "indispensable",
+      "requirement": "Deterministic audit pipeline",
+      "evidence": "Fixed-cutoff rule engine with reproducible runs"
+    },
+    {
+      "type": "indispensable",
+      "requirement": "API schema validation",
+      "evidence": "Strict payload and header verification"
+    },
+    {
+      "type": "indispensable",
+      "requirement": "Public API with documented endpoints",
+      "evidence": "README documents GET /health and POST /evaluate"
+    },
+    {
+      "type": "indispensable",
+      "requirement": "Automated tests",
+      "evidence": "Unit tests in CI on Ubuntu and Windows"
+    }
+  ]
+}

@@ -2,6 +2,7 @@ from urllib.parse import urlsplit
 import json
 import logging
 import os
+import sys
 import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -10,7 +11,10 @@ from runner import load_rules, run_audit, validate_input
 
 BASE_DIR = Path(__file__).resolve().parent
 RULES_PATH = Path(os.environ.get("N3N_RULES", str(BASE_DIR / "rules.json")))
-ACTIVE_RULES, RULES_SHA256 = load_rules(RULES_PATH)
+try:
+    ACTIVE_RULES, RULES_SHA256 = load_rules(RULES_PATH)
+except (OSError, ValueError) as exc:
+    sys.exit(f"n3n error: {type(exc).__name__}: {exc}")
 CRITERIA_PATH = BASE_DIR / "criteria.md"
 PORT = int(os.environ.get("N3N_PORT", "8765"))
 HOST = os.environ.get("N3N_HOST", "127.0.0.1")
@@ -275,74 +279,6 @@ class Handler(BaseHTTPRequestHandler):
         if exception_type:
             parts.append(f"exception={exception_type}")
         logger.info(" ".join(parts))
-
-    def do_POST(self):
-        path = urlsplit(self.path).path or "/"
-        start = time.perf_counter()
-        request_id = uuid.uuid4().hex[:12]
-        try:
-            self._do_post_evaluate(start, request_id)
-        except Exception as exc:
-            self._respond_error(500, "INTERNAL_ERROR", "Could not complete evaluation due to an internal error.")
-            self._log_operation(request_id, path, 500, start, exception_type=type(exc).__name__)
-
-    def _do_post_evaluate(self, start: float, request_id: str) -> None:
-        path = urlsplit(self.path).path or "/"
-        if path != "/evaluate":
-            self._respond_error(404, "NOT_FOUND", "Route not found.")
-            self._log_operation(request_id, path, 404, start)
-            return
-
-        if self.headers.get_content_type() != "application/json":
-            self._respond_error(415, "UNSUPPORTED_MEDIA_TYPE", "Content-Type must be application/json.")
-            self._log_operation(request_id, path, 415, start)
-            return
-
-        raw_length = self.headers.get("Content-Length")
-        if raw_length is None:
-            self._respond_error(411, "LENGTH_REQUIRED", "Request must specify Content-Length.")
-            self._log_operation(request_id, path, 411, start)
-            return
-
-        try:
-            length = int(raw_length)
-        except (TypeError, ValueError):
-            self._respond_error(400, "BAD_REQUEST", "Invalid Content-Length value.")
-            self._log_operation(request_id, path, 400, start)
-            return
-
-        if length < 0:
-            self._respond_error(400, "BAD_REQUEST", "Invalid Content-Length value.")
-            self._log_operation(request_id, path, 400, start)
-            return
-        if length > MAX_REQUEST_BYTES:
-            self._respond_error(413, "PAYLOAD_TOO_LARGE", "Request body exceeds maximum size (1 MiB).")
-            self._log_operation(request_id, path, 413, start)
-            return
-
-        try:
-            raw = self.rfile.read(length).decode("utf-8-sig")
-            case_data = json.loads(raw)
-        except (UnicodeDecodeError, json.JSONDecodeError):
-            self._respond_error(400, "BAD_REQUEST", "Request body must be valid UTF-8 JSON.")
-            self._log_operation(request_id, path, 400, start)
-            return
-
-        input_error = validate_input(case_data)
-        if input_error:
-            self._respond_error(422, "UNPROCESSABLE_ENTITY", input_error)
-            self._log_operation(request_id, path, 422, start)
-            return
-
-        try:
-            report = run_audit(case_data, CRITERIA_PATH, rules=ACTIVE_RULES)
-        except Exception as exc:
-            self._respond_error(500, "INTERNAL_ERROR", "Could not complete evaluation due to an internal error.")
-            self._log_operation(request_id, path, 500, start, exception_type=type(exc).__name__)
-            return
-
-        self._respond_json(200, report)
-        self._log_operation(request_id, path, 200, start)
 
     def do_GET(self):
         self._begin()

@@ -1,5 +1,9 @@
 # n3n — Guía Explicativa
 
+[![Unit Tests](https://github.com/Cris-Diaz-EP/n3n/actions/workflows/tests.yml/badge.svg)](https://github.com/Cris-Diaz-EP/n3n/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
+
 🌐 *Idiomas:* [English](README.md) | [Español](README.es.md) | [简体中文](README.zh-CN.md)
 
 Motor de evaluación determinista con interfaz web local y API HTTP ligera, diseñado con validación *fail-closed*, registro operativo seguro y supervisión *Human-in-the-Loop* (`HITL`) para casos ambiguos.
@@ -79,7 +83,7 @@ Evalúa un *payload* estructurado frente a `criteria.md` mediante `runner.py`.
 - `runner.py`: Motor de evaluación determinista (`MAX_DEPTH = 3`).
 - `criteria.md`: Reglas y criterios de evaluación.
 - `examples/sample_report.json`: Ejemplo de reporte de evaluación generado.
-- `tests/test_n3n.py`: Suite de pruebas unitarias (`30` pruebas con `unittest`).
+- `tests/test_n3n.py`: Suite de pruebas unitarias (`43` pruebas con `unittest`).
 
 ## Pruebas
 ```bash

@@ -10,15 +10,6 @@ MAX_DEPTH = 3
 MAX_RULES_BYTES = 65536
 MAX_RULE_ENTRIES = 128
 
-WEIGHTS = {
-    "IND_OK": 1.0,
-    "IND_TRAD": 0.8,
-    "IND_GAP": 0.0,
-    "ADD_OK": 0.2,
-    "ADD_GAP": 0.0,
-    "NOISE": 0.0,
-}
-
 VALID_TYPES = {"indispensable", "additional", "noise"}
 VALID_ROOT_KEYS = {"evidence", "requirements"}
 VALID_REQUIREMENT_KEYS = {"type", "requirement", "evidence", "via_translation", "highlight_noise"}
@@ -36,6 +27,13 @@ REQUIRED_THRESHOLD_KEYS = {"noise_fail_below", "approve_at_or_above"}
 REQUIRED_EQUIVALENCE_KEYS = {"valid", "prohibited"}
 
 DEFAULT_RULES_PATH = Path(__file__).resolve().parent / "rules.json"
+
+
+def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    keys = [key for key, _ in pairs]
+    if len(keys) != len(set(keys)):
+        raise ValueError("Duplicate keys are not allowed in rules JSON (fail-closed).")
+    return dict(pairs)
 
 
 def normalize(text: str) -> str:
@@ -108,7 +106,7 @@ def load_rules(rules_path: Path = DEFAULT_RULES_PATH) -> tuple[dict[str, Any], s
     sha256_hex = hashlib.sha256(raw_bytes).hexdigest()
 
     try:
-        payload = json.loads(raw_bytes.decode("utf-8"))
+        payload = json.loads(raw_bytes.decode("utf-8"), object_pairs_hook=_reject_duplicate_keys)
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"Invalid rules JSON/UTF-8: {exc}") from exc
 
@@ -209,6 +207,9 @@ def classify_requirement(
     evidence_set: set[str],
     rules: dict[str, Any] | None = None,
 ) -> tuple[str, str]:
+    # Matching is deterministic and by whole normalized phrase: `noise_keywords`,
+    # `prohibited` and `valid` entries match only when the requirement text equals
+    # the entry (case/space-insensitive), not when it merely contains it.
     active_rules = rules if rules is not None else load_rules()[0]
     req_type = item.get("type", "indispensable").lower().strip()
     requirement = item.get("requirement", "").strip()

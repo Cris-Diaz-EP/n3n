@@ -1,0 +1,10 @@
+{
+  "status": "REQUIRES_HITL",
+  "indispensable_score": "3.6/4",
+  "critical_findings": [
+    "Pending or partial translation in Deterministic audit pipeline",
+    "Pending or partial translation in API schema validation"
+  ],
+  "step_cost": 3,
+  "suggested_action": "Refine verifiable keywords or validate gaps with human review before proceeding."
+}
