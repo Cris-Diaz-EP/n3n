@@ -194,10 +194,9 @@ Designed for local use and testing (`127.0.0.1`). Before exposing over a network
 
 Created and maintained by:
 
-**Cristian Felipe Gonzalez Diaz**
+**Cris Díaz**
 *(Identified as **Cris-Diaz-EP** in technical and development contexts)*
 - **GitHub:** [https://github.com/Cris-Diaz-EP](https://github.com/Cris-Diaz-EP)
-- **LinkedIn:** [https://www.linkedin.com/in/cristian-gonzalez-diaz-azimut/](https://www.linkedin.com/in/cristian-gonzalez-diaz-azimut/)
 - **Direct contact:** [azimut.protocol@proton.me](mailto:azimut.protocol@proton.me)
 
 ## License

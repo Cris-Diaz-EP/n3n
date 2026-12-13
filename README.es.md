@@ -101,11 +101,10 @@ Diseñado para uso y pruebas locales (`127.0.0.1`). Antes de exponerlo en red o 
 
 Creado y mantenido por:
 
-**Cristian Felipe Gonzalez Diaz**
+**Cris Díaz**
 *(Identificado como **Cris-Diaz-EP** en entornos técnicos y de desarrollo)*
 
 - **GitHub:** [@Cris-Diaz-EP](https://github.com/Cris-Diaz-EP)
-- **LinkedIn:** [Cristian Felipe Gonzalez Diaz](https://www.linkedin.com/in/cristian-gonzalez-diaz-azimut/)
 - **Contacto directo:** [azimut.protocol@proton.me](mailto:azimut.protocol@proton.me)
 
 ## Licencia
