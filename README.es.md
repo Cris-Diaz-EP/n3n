@@ -92,7 +92,7 @@ python -m unittest discover -s tests -v
 
 
 ## Sobre `criteria.md`
-`criteria.md` documenta las reglas de evaluaci?n (pesos, umbrales, veredictos). Los valores est?n implementados en `runner.py`; editar solo `criteria.md` no cambia los resultados (el motor ?nicamente verifica que declare `MAX_DEPTH = 3`).
+`criteria.md` documenta las reglas de evaluación (pesos, umbrales, veredictos). Los valores están implementados en `runner.py`; editar solo `criteria.md` no cambia los resultados (el motor únicamente verifica que declare `MAX_DEPTH = 3`).
 
 ## Alcance y seguridad
 Diseñado para uso y pruebas locales (`127.0.0.1`). Antes de exponerlo en red o en producción, incorpora autenticación, HTTPS, limitación de tasa y autorización humana previa.
