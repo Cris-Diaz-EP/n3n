@@ -1,6 +1,6 @@
 # n3n  Overview & Guide
 
-?? *Languages:* [English](README.md) | [Espanol](README.es.md) | [简体中文](README.zh-CN.md)
+🌐 *Languages:* [English](README.md) | [Espanol](README.es.md) | [简体中文](README.zh-CN.md)
 
 [![Unit Tests](https://github.com/Cris-Diaz-EP/n3n/actions/workflows/tests.yml/badge.svg)](https://github.com/Cris-Diaz-EP/n3n/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
